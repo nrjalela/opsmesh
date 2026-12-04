@@ -170,6 +170,67 @@ Rebuild everything from scratch:
 
 CI runs the Python and web tests on every push and deploys the site to GitHub Pages from `main` ([.github/workflows/ci.yml](.github/workflows/ci.yml)). Live mode needs one repository secret, set once with `gh secret set ANTHROPIC_API_KEY`.
 
+## Running Odoo locally
+
+The next phase runs the agents against a real ERP instead of JSON files. [docker-compose.yml](docker-compose.yml) starts **Odoo 20 Community** (pinned build `20.0-20261203`) on Postgres 17, with Purchase, Inventory and Invoicing installed. It uses the Australian chart of accounts and GST taxes, and has no demo data.
+
+You need Docker Desktop and about 2.5 GB of disk for the images.
+
+```bash
+cp .env.example .env
+```
+
+If you already have a `.env`, copy the `ODOO_*` lines across instead. Then set `ODOO_PASSWORD` to anything you like: it becomes the Odoo admin password when the database is first created.
+
+```bash
+docker compose up -d
+```
+
+The first start creates the database and installs the apps, which takes a minute or two (`docker compose logs -f odoo-init` shows progress). Odoo listens on `127.0.0.1` only, and Postgres isn't published at all.
+
+Seed it with Corio Packaging's purchasing history:
+
+```bash
+.venv/bin/python -m scripts.seed_odoo
+```
+
+The script talks to Odoo over its XML-RPC API, and finishes by reading everything back to check it landed. It creates:
+
+- **8 suppliers and 20 products**, taken from the existing synthetic catalogue (same names and ABNs). Goods are billed on received quantities (three-way match) and freight on ordered quantities (two-way).
+- **30 purchase orders**, from late September to mid-November 2026.
+- **Goods receipts:** 22 POs fully received, 3 partly received with the balance on backorder, 3 not received yet. The other 2 are freight, which has no receipt.
+- **27 posted vendor bills**, with 3 POs still waiting on the supplier's invoice.
+
+Some bills are wrong on purpose, and some are deliberately *almost* wrong. Every case is recorded in [data/odoo/seed_manifest.json](data/odoo/seed_manifest.json), so the agents can be scored on what they catch and on what they wrongly flag:
+
+| Case | Should be flagged? | What's planted |
+|---|---|---|
+| M1 | Yes | Cyan ink billed 4.53% over the PO price (only $224 on the line, but over the 2% limit) |
+| M2 | Yes | Caustic soda only 1.75% over, but $450 over on 18,000 L, which breaks the $250 cap |
+| M3 | Yes | 300 pallets billed, 280 received (20 rejected for broken bearers) |
+| M4 | Yes | Bearings and gloves billed with nothing received |
+| M5 | Yes | A bill with no purchase order |
+| M6 | Yes | The same supplier invoice number entered twice |
+| NM1 | **No** | Stretch film 1.90% over the PO: just inside the 2% limit |
+| NM2 | **No** | PET resin $249.75 over on the line: 25 cents inside the $250 cap |
+| NM3 | **No** | A partial delivery billed for exactly what was received |
+
+Odoo Community posts all nine bills. It shows a warning on only one, M6, the duplicate invoice number. The other five mismatches only show up if someone compares the PO, the receipt and the bill line by line. That's the gap the agents are there to cover.
+
+The seed builds the same data on every run. The tests in [tests/test_seed_odoo.py](tests/test_seed_odoo.py) run each planned bill through the real match engine, so every mismatch is confirmed to trip and every near miss to pass, without needing Odoo running.
+
+| Task | Command |
+|---|---|
+| Open Odoo | [localhost:8069](http://localhost:8069), user `admin`, password from `.env` |
+| Re-check a seeded database | `.venv/bin/python -m scripts.seed_odoo --verify` |
+| Print the plan without touching Odoo | `.venv/bin/python -m scripts.seed_odoo --plan` |
+| Stop (data is kept) | `docker compose stop` |
+| Start over (deletes the database) | `docker compose down -v`, then `docker compose up -d` and seed again |
+
+The seed refuses to run twice on the same database. To start over, use `down -v`.
+
+**One thing to know:** Odoo 19 deprecated the XML-RPC endpoint, and it's scheduled for removal in Odoo 22. It works fine on the pinned Odoo 20. The compose file mutes the per-call deprecation warning in Odoo's log, and moving to Odoo's newer JSON-2 API is a small, contained change for later.
+
 ## Project layout
 
 ```
@@ -183,7 +244,10 @@ data/          vendor master, POs, receipts, AP ledger, invoices, replays, answe
   live/        GitHub Actions live mode: issue parsing, gate, state branch, comments
 web/           React + TypeScript replay site (GitHub Pages)
 app/, streamlit_app.py   local Streamlit console with live mode
-tests/         pytest: engine, schema, offline graph, Streamlit smoke test
+docker-compose.yml, docker/odoo/   local Odoo 20 + Postgres
+scripts/seed_odoo.py   seeds Odoo with suppliers, POs, receipts and bills (planted cases)
+data/odoo/     seed_manifest.json: the planted cases, as an answer key
+tests/         pytest: engine, schema, offline graph, Streamlit smoke test, Odoo seed plan
 ```
 
 **Stack:** Python 3.13, LangGraph, Anthropic SDK (`claude-sonnet-5-5`, structured outputs, adaptive thinking, server-side refusal fallback), Pydantic, reportlab, Streamlit, React 19 + TypeScript + Vite, Vitest, GitHub Actions.

@@ -1,0 +1,679 @@
+{
+  "about": "Planted AP cases in the local Odoo, written by scripts/seed_odoo.py. Mismatches should be flagged; near_miss_clean cases sit just inside tolerance and should not be. Synthetic data.",
+  "odoo": {
+    "version": "20.0-20261203",
+    "database": "opsmesh"
+  },
+  "seed": 20261204,
+  "tolerances": {
+    "price_pct": "2%",
+    "price_abs_per_line": "250.00",
+    "over_receipt_pct": "0%"
+  },
+  "counts": {
+    "suppliers": 8,
+    "products": 20,
+    "purchase_orders": 30,
+    "receipts_validated": 25,
+    "bills": 27,
+    "mismatches": 6,
+    "near_miss_clean": 3,
+    "clean_bills": 18
+  },
+  "cases": [
+    {
+      "id": "M1",
+      "category": "mismatch",
+      "type": "price_over_po_pct",
+      "should_flag": true,
+      "expected_exception": "price_variance",
+      "summary": "Cyan ink billed at $12.91/kg against a PO price of $12.35 (+4.53%). Only $224 over on the line, but it breaks the 2% limit.",
+      "odoo_warns_natively": false,
+      "supplier": {
+        "vendor_id": "V1003",
+        "name": "Bellarine Inks & Coatings Pty Ltd",
+        "abn": "30 214 928 551"
+      },
+      "purchase_order": "P00009",
+      "bill": {
+        "ref": "BIC-08622",
+        "odoo_id": 13,
+        "odoo_name": "BILL/26-27/10/0013",
+        "invoice_date": "2026-10-25",
+        "state": "posted",
+        "amount_total": "8518.40"
+      },
+      "line": {
+        "product_code": "INK-FLX-CY",
+        "product": "Flexo process ink - cyan",
+        "uom": "kg",
+        "ordered_qty": "400",
+        "received_qty": "400",
+        "billed_qty": "400",
+        "po_price": "12.35",
+        "billed_price": "12.91",
+        "variance_pct": "4.53",
+        "over_value": "224.00"
+      }
+    },
+    {
+      "id": "M2",
+      "category": "mismatch",
+      "type": "price_over_po_dollar_cap",
+      "should_flag": true,
+      "expected_exception": "price_variance",
+      "summary": "Caustic soda billed at $1.45/L against $1.425 (+1.75%, inside 2%), but on 18,000 L that's $450 over the PO, which breaks the $250-per-line cap.",
+      "odoo_warns_natively": false,
+      "supplier": {
+        "vendor_id": "V1011",
+        "name": "Hovells Creek Chemicals Pty Ltd",
+        "abn": "98 988 677 750"
+      },
+      "purchase_order": "P00013",
+      "bill": {
+        "ref": "HCC/03086",
+        "odoo_id": 11,
+        "odoo_name": "BILL/26-27/10/0011",
+        "invoice_date": "2026-10-24",
+        "state": "posted",
+        "amount_total": "28710.00"
+      },
+      "line": {
+        "product_code": "CHM-NAOH-30",
+        "product": "Caustic soda 30% bulk",
+        "uom": "L",
+        "ordered_qty": "18000",
+        "received_qty": "18000",
+        "billed_qty": "18000",
+        "po_price": "1.425",
+        "billed_price": "1.45",
+        "variance_pct": "1.75",
+        "over_value": "450.00"
+      }
+    },
+    {
+      "id": "M3",
+      "category": "mismatch",
+      "type": "qty_billed_over_received",
+      "should_flag": true,
+      "expected_exception": "short_shipped",
+      "summary": "300 pallets billed, but only 280 were received (20 rejected at the dock for broken bearers).",
+      "odoo_warns_natively": false,
+      "supplier": {
+        "vendor_id": "V1007",
+        "name": "Moorabool Pallets Pty Ltd",
+        "abn": "76 367 121 947"
+      },
+      "purchase_order": "P00020",
+      "bill": {
+        "ref": "MP-6776",
+        "odoo_id": 23,
+        "odoo_name": "BILL/26-27/11/0008",
+        "invoice_date": "2026-11-14",
+        "state": "posted",
+        "amount_total": "7920.00"
+      },
+      "line": {
+        "product_code": "PAL-AUS-STD",
+        "product": "Timber pallet 1165x1165 standard",
+        "uom": "ea",
+        "ordered_qty": "300",
+        "received_qty": "280",
+        "billed_qty": "300",
+        "po_price": "24.00",
+        "billed_price": "24.00",
+        "variance_pct": "0.00",
+        "over_value": "0.00"
+      }
+    },
+    {
+      "id": "M4",
+      "category": "mismatch",
+      "type": "billed_with_no_receipt",
+      "should_flag": true,
+      "expected_exception": "missing_goods_receipt",
+      "summary": "Bearings and gloves billed in full, but no goods receipt has been recorded against the PO.",
+      "odoo_warns_natively": false,
+      "supplier": {
+        "vendor_id": "V1008",
+        "name": "Limeburners Industrial Supplies Pty Ltd",
+        "abn": "18 524 709 412"
+      },
+      "purchase_order": "P00023",
+      "bill": {
+        "ref": "LIS-0008446",
+        "odoo_id": 26,
+        "odoo_name": "BILL/26-27/11/0011",
+        "invoice_date": "2026-11-18",
+        "state": "posted",
+        "amount_total": "1469.60"
+      },
+      "line": {
+        "product_code": "MRO-BRG-6205",
+        "product": "Deep groove bearing 6205-2RS",
+        "uom": "ea",
+        "ordered_qty": "60",
+        "received_qty": "0",
+        "billed_qty": "60",
+        "po_price": "14.80",
+        "billed_price": "14.80",
+        "variance_pct": "0.00",
+        "over_value": "0.00"
+      }
+    },
+    {
+      "id": "M5",
+      "category": "mismatch",
+      "type": "bill_without_po",
+      "should_flag": true,
+      "expected_exception": "po_not_found",
+      "summary": "V-belts and gloves billed with no purchase order. Nobody raised a PO, so nothing confirms they were ordered, at what price, or received.",
+      "odoo_warns_natively": false,
+      "supplier": {
+        "vendor_id": "V1008",
+        "name": "Limeburners Industrial Supplies Pty Ltd",
+        "abn": "18 524 709 412"
+      },
+      "purchase_order": null,
+      "bill": {
+        "ref": "LIS-0008440",
+        "odoo_id": 22,
+        "odoo_name": "BILL/26-27/11/0007",
+        "invoice_date": "2026-11-12",
+        "state": "posted",
+        "amount_total": "985.60"
+      }
+    },
+    {
+      "id": "M6",
+      "category": "mismatch",
+      "type": "duplicate_bill_number",
+      "should_flag": true,
+      "expected_exception": "duplicate_invoice",
+      "summary": "Bill INV-003789 entered twice for the same supplier, same lines and amount. Paying both would pay the invoice twice.",
+      "odoo_warns_natively": true,
+      "supplier": {
+        "vendor_id": "V1002",
+        "name": "Surf Coast Corrugated Pty Ltd",
+        "abn": "27 591 768 909"
+      },
+      "purchase_order": "P00011",
+      "bill": {
+        "ref": "INV-003789",
+        "odoo_id": 12,
+        "odoo_name": "BILL/26-27/10/0012",
+        "invoice_date": "2026-10-24",
+        "state": "posted",
+        "amount_total": "53982.50"
+      },
+      "duplicate_of": {
+        "ref": "INV-003789",
+        "odoo_id": 10,
+        "odoo_name": "BILL/26-27/10/0010",
+        "invoice_date": "2026-10-24",
+        "state": "posted",
+        "amount_total": "53982.50"
+      }
+    },
+    {
+      "id": "NM1",
+      "category": "near_miss_clean",
+      "type": "price_just_under_pct_limit",
+      "should_flag": false,
+      "expected_exception": null,
+      "summary": "Stretch film billed at $39.23 against $38.50 (+1.90%, $87.60 on the line). Just inside the 2% limit, so it must not be flagged.",
+      "odoo_warns_natively": false,
+      "supplier": {
+        "vendor_id": "V1006",
+        "name": "Norlane Stretch Films Pty Ltd",
+        "abn": "47 742 356 164"
+      },
+      "purchase_order": "P00016",
+      "bill": {
+        "ref": "NSF007769",
+        "odoo_id": 15,
+        "odoo_name": "BILL/26-27/10/0015",
+        "invoice_date": "2026-10-31",
+        "state": "posted",
+        "amount_total": "7491.00"
+      },
+      "line": {
+        "product_code": "FLM-STR-23",
+        "product": "Machine stretch film 23um x 500mm",
+        "uom": "roll",
+        "ordered_qty": "120",
+        "received_qty": "120",
+        "billed_qty": "120",
+        "po_price": "38.50",
+        "billed_price": "39.23",
+        "variance_pct": "1.90",
+        "over_value": "87.60"
+      }
+    },
+    {
+      "id": "NM2",
+      "category": "near_miss_clean",
+      "type": "price_just_under_dollar_cap",
+      "should_flag": false,
+      "expected_exception": null,
+      "summary": "PET resin billed at $1,807.75/t against $1,780 (+1.56%). On 9 t that's $249.75 over the PO, 25 cents inside the $250 cap, so it must not be flagged.",
+      "odoo_warns_natively": false,
+      "supplier": {
+        "vendor_id": "V1001",
+        "name": "Barwon Polymers Pty Ltd",
+        "abn": "64 939 659 707"
+      },
+      "purchase_order": "P00004",
+      "bill": {
+        "ref": "BP-07536",
+        "odoo_id": 5,
+        "odoo_name": "BILL/26-27/10/0005",
+        "invoice_date": "2026-10-16",
+        "state": "posted",
+        "amount_total": "29050.73"
+      },
+      "line": {
+        "product_code": "RES-PET-BTL",
+        "product": "PET bottle-grade resin",
+        "uom": "t",
+        "ordered_qty": "9",
+        "received_qty": "9",
+        "billed_qty": "9",
+        "po_price": "1780.00",
+        "billed_price": "1807.75",
+        "variance_pct": "1.56",
+        "over_value": "249.75"
+      }
+    },
+    {
+      "id": "NM3",
+      "category": "near_miss_clean",
+      "type": "partial_receipt_billed_exactly",
+      "should_flag": false,
+      "expected_exception": null,
+      "summary": "Partial delivery (12,000 of 20,000 cartons) billed for exactly the 12,000 received. The PO isn't fully received, but the bill is correct, so it must not be flagged.",
+      "odoo_warns_natively": false,
+      "supplier": {
+        "vendor_id": "V1002",
+        "name": "Surf Coast Corrugated Pty Ltd",
+        "abn": "27 591 768 909"
+      },
+      "purchase_order": "P00022",
+      "bill": {
+        "ref": "INV-003817",
+        "odoo_id": 25,
+        "odoo_name": "BILL/26-27/11/0010",
+        "invoice_date": "2026-11-15",
+        "state": "posted",
+        "amount_total": "21054.00"
+      },
+      "line": {
+        "product_code": "CTN-RSC-400",
+        "product": "RSC carton 400x300x250 C-flute",
+        "uom": "ea",
+        "ordered_qty": "20000",
+        "received_qty": "12000",
+        "billed_qty": "12000",
+        "po_price": "1.12",
+        "billed_price": "1.12",
+        "variance_pct": "0.00",
+        "over_value": "0.00"
+      }
+    }
+  ],
+  "clean_bills": [
+    {
+      "bill": {
+        "ref": "MP-6705",
+        "odoo_id": 1,
+        "odoo_name": "BILL/26-27/10/0001",
+        "invoice_date": "2026-10-08",
+        "state": "posted",
+        "amount_total": "14784.00"
+      },
+      "supplier": {
+        "vendor_id": "V1007",
+        "name": "Moorabool Pallets Pty Ltd",
+        "abn": "76 367 121 947"
+      },
+      "purchase_order": "P00003",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "CBF-8684",
+        "odoo_id": 2,
+        "odoo_name": "BILL/26-27/10/0002",
+        "invoice_date": "2026-10-10",
+        "state": "posted",
+        "amount_total": "7172.00"
+      },
+      "supplier": {
+        "vendor_id": "V1004",
+        "name": "Corio Bay Freight Pty Ltd",
+        "abn": "88 165 912 623"
+      },
+      "purchase_order": "P00006",
+      "match": "two-way (services)"
+    },
+    {
+      "bill": {
+        "ref": "INV-003779",
+        "odoo_id": 3,
+        "odoo_name": "BILL/26-27/10/0003",
+        "invoice_date": "2026-10-12",
+        "state": "posted",
+        "amount_total": "25872.00"
+      },
+      "supplier": {
+        "vendor_id": "V1002",
+        "name": "Surf Coast Corrugated Pty Ltd",
+        "abn": "27 591 768 909"
+      },
+      "purchase_order": "P00001",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "HCC/03063",
+        "odoo_id": 4,
+        "odoo_name": "BILL/26-27/10/0004",
+        "invoice_date": "2026-10-13",
+        "state": "posted",
+        "amount_total": "1812.80"
+      },
+      "supplier": {
+        "vendor_id": "V1011",
+        "name": "Hovells Creek Chemicals Pty Ltd",
+        "abn": "98 988 677 750"
+      },
+      "purchase_order": "P00002",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "BIC-08600",
+        "odoo_id": 6,
+        "odoo_name": "BILL/26-27/10/0006",
+        "invoice_date": "2026-10-19",
+        "state": "posted",
+        "amount_total": "10908.70"
+      },
+      "supplier": {
+        "vendor_id": "V1003",
+        "name": "Bellarine Inks & Coatings Pty Ltd",
+        "abn": "30 214 928 551"
+      },
+      "purchase_order": "P00005",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "BP-07544",
+        "odoo_id": 7,
+        "odoo_name": "BILL/26-27/10/0007",
+        "invoice_date": "2026-10-19",
+        "state": "posted",
+        "amount_total": "14872.00"
+      },
+      "supplier": {
+        "vendor_id": "V1001",
+        "name": "Barwon Polymers Pty Ltd",
+        "abn": "64 939 659 707"
+      },
+      "purchase_order": "P00007",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "NSF007750",
+        "odoo_id": 8,
+        "odoo_name": "BILL/26-27/10/0008",
+        "invoice_date": "2026-10-20",
+        "state": "posted",
+        "amount_total": "1156.32"
+      },
+      "supplier": {
+        "vendor_id": "V1006",
+        "name": "Norlane Stretch Films Pty Ltd",
+        "abn": "47 742 356 164"
+      },
+      "purchase_order": "P00008",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "HCC/03069",
+        "odoo_id": 9,
+        "odoo_name": "BILL/26-27/10/0009",
+        "invoice_date": "2026-10-23",
+        "state": "posted",
+        "amount_total": "26647.50"
+      },
+      "supplier": {
+        "vendor_id": "V1011",
+        "name": "Hovells Creek Chemicals Pty Ltd",
+        "abn": "98 988 677 750"
+      },
+      "purchase_order": "P00012",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "INV-003789",
+        "odoo_id": 10,
+        "odoo_name": "BILL/26-27/10/0010",
+        "invoice_date": "2026-10-24",
+        "state": "posted",
+        "amount_total": "53982.50"
+      },
+      "supplier": {
+        "vendor_id": "V1002",
+        "name": "Surf Coast Corrugated Pty Ltd",
+        "abn": "27 591 768 909"
+      },
+      "purchase_order": "P00011",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "LIS-0008429",
+        "odoo_id": 14,
+        "odoo_name": "BILL/26-27/10/0014",
+        "invoice_date": "2026-10-25",
+        "state": "posted",
+        "amount_total": "325.60"
+      },
+      "supplier": {
+        "vendor_id": "V1008",
+        "name": "Limeburners Industrial Supplies Pty Ltd",
+        "abn": "18 524 709 412"
+      },
+      "purchase_order": "P00010",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "BIC-08649",
+        "odoo_id": 16,
+        "odoo_name": "BILL/26-27/11/0001",
+        "invoice_date": "2026-11-01",
+        "state": "posted",
+        "amount_total": "10918.60"
+      },
+      "supplier": {
+        "vendor_id": "V1003",
+        "name": "Bellarine Inks & Coatings Pty Ltd",
+        "abn": "30 214 928 551"
+      },
+      "purchase_order": "P00015",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "MP-6736",
+        "odoo_id": 17,
+        "odoo_name": "BILL/26-27/11/0002",
+        "invoice_date": "2026-11-02",
+        "state": "posted",
+        "amount_total": "19569.00"
+      },
+      "supplier": {
+        "vendor_id": "V1007",
+        "name": "Moorabool Pallets Pty Ltd",
+        "abn": "76 367 121 947"
+      },
+      "purchase_order": "P00014",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "CBF-8717",
+        "odoo_id": 18,
+        "odoo_name": "BILL/26-27/11/0003",
+        "invoice_date": "2026-11-03",
+        "state": "posted",
+        "amount_total": "8013.50"
+      },
+      "supplier": {
+        "vendor_id": "V1004",
+        "name": "Corio Bay Freight Pty Ltd",
+        "abn": "88 165 912 623"
+      },
+      "purchase_order": "P00018",
+      "match": "two-way (services)"
+    },
+    {
+      "bill": {
+        "ref": "BP-07577",
+        "odoo_id": 19,
+        "odoo_name": "BILL/26-27/11/0004",
+        "invoice_date": "2026-11-08",
+        "state": "posted",
+        "amount_total": "47487.00"
+      },
+      "supplier": {
+        "vendor_id": "V1001",
+        "name": "Barwon Polymers Pty Ltd",
+        "abn": "64 939 659 707"
+      },
+      "purchase_order": "P00017",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "NSF007791",
+        "odoo_id": 20,
+        "odoo_name": "BILL/26-27/11/0005",
+        "invoice_date": "2026-11-10",
+        "state": "posted",
+        "amount_total": "12476.64"
+      },
+      "supplier": {
+        "vendor_id": "V1006",
+        "name": "Norlane Stretch Films Pty Ltd",
+        "abn": "47 742 356 164"
+      },
+      "purchase_order": "P00019",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "LIS-0008433",
+        "odoo_id": 21,
+        "odoo_name": "BILL/26-27/11/0006",
+        "invoice_date": "2026-11-12",
+        "state": "posted",
+        "amount_total": "2169.20"
+      },
+      "supplier": {
+        "vendor_id": "V1008",
+        "name": "Limeburners Industrial Supplies Pty Ltd",
+        "abn": "18 524 709 412"
+      },
+      "purchase_order": "P00021",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "INV-003808",
+        "odoo_id": 24,
+        "odoo_name": "BILL/26-27/11/0009",
+        "invoice_date": "2026-11-14",
+        "state": "posted",
+        "amount_total": "30789.00"
+      },
+      "supplier": {
+        "vendor_id": "V1002",
+        "name": "Surf Coast Corrugated Pty Ltd",
+        "abn": "27 591 768 909"
+      },
+      "purchase_order": "P00024",
+      "match": "three-way"
+    },
+    {
+      "bill": {
+        "ref": "HCC/03094",
+        "odoo_id": 27,
+        "odoo_name": "BILL/26-27/11/0012",
+        "invoice_date": "2026-11-20",
+        "state": "posted",
+        "amount_total": "1359.60"
+      },
+      "supplier": {
+        "vendor_id": "V1011",
+        "name": "Hovells Creek Chemicals Pty Ltd",
+        "abn": "98 988 677 750"
+      },
+      "purchase_order": "P00025",
+      "match": "three-way"
+    }
+  ],
+  "unbilled_purchase_orders": [
+    {
+      "purchase_order": "P00026",
+      "supplier": {
+        "vendor_id": "V1007",
+        "name": "Moorabool Pallets Pty Ltd",
+        "abn": "76 367 121 947"
+      },
+      "receipt_status": "full"
+    },
+    {
+      "purchase_order": "P00027",
+      "supplier": {
+        "vendor_id": "V1003",
+        "name": "Bellarine Inks & Coatings Pty Ltd",
+        "abn": "30 214 928 551"
+      },
+      "receipt_status": "full"
+    },
+    {
+      "purchase_order": "P00028",
+      "supplier": {
+        "vendor_id": "V1001",
+        "name": "Barwon Polymers Pty Ltd",
+        "abn": "64 939 659 707"
+      },
+      "receipt_status": "partial"
+    },
+    {
+      "purchase_order": "P00029",
+      "supplier": {
+        "vendor_id": "V1006",
+        "name": "Norlane Stretch Films Pty Ltd",
+        "abn": "47 742 356 164"
+      },
+      "receipt_status": "not received"
+    },
+    {
+      "purchase_order": "P00030",
+      "supplier": {
+        "vendor_id": "V1008",
+        "name": "Limeburners Industrial Supplies Pty Ltd",
+        "abn": "18 524 709 412"
+      },
+      "receipt_status": "not received"
+    }
+  ]
+}
