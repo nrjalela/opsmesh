@@ -4,6 +4,7 @@
     .venv/bin/python -m scripts.seed_odoo                 # seed a fresh database, verify, write the manifest
     .venv/bin/python -m scripts.seed_odoo --verify        # re-check a seeded database against the manifest
     .venv/bin/python -m scripts.seed_odoo --plan          # print the plan; doesn't touch Odoo
+    .venv/bin/python -m scripts.seed_odoo --agent-user    # only create/update the OpsMesh Agent login
 
 Through Odoo's XML-RPC API it creates 8 suppliers, 20 products, 30 purchase
 orders, goods receipts for most of them, and 27 vendor bills. Six bills carry a
@@ -16,30 +17,27 @@ run, so the tests check it offline against the real match engine. `apply_plan`
 then writes it to Odoo. Suppliers and products come from the existing synthetic
 catalogue (same names and ABNs as data/master/vendors.json).
 
-Connection settings come from .env: ODOO_URL, ODOO_DB, ODOO_USER, ODOO_PASSWORD.
+Connection settings come from .env: ODOO_URL, ODOO_DB, ODOO_USER, ODOO_PASSWORD (the admin,
+used for seeding), plus ODOO_AGENT_USER and ODOO_AGENT_PASSWORD for the "OpsMesh Agent" login
+that the seed creates for the MCP server (opsmesh/mcp/odoo_server.py).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import random
 import re
 import sys
-import time
-import xmlrpc.client
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal as D
-from pathlib import Path
-
-from dotenv import load_dotenv
 
 from opsmesh.config import DATA_DIR, MASTER_DIR, ROOT, load_company, load_tolerances
 from opsmesh.data.catalog import VENDOR_BY_ID
 from opsmesh.engine.abn import format_abn
 from opsmesh.engine.money import cents
+from opsmesh.erp.odoo_client import OdooClient, OdooError, OdooSettings
 
 SEED = 20261204
 ODOO_SERIES = "20.0"  # the image pinned in docker-compose.yml
@@ -388,56 +386,21 @@ def build_plan(seed: int = SEED) -> Plan:
     return plan
 
 
-# --- Odoo over XML-RPC ------------------------------------------------------------------------
+# --- Odoo over XML-RPC (the shared client is opsmesh/erp/odoo_client.py) -----------------------------
 
-class Odoo:
-    """Tiny XML-RPC client: authenticate once, then `call(model, method, *args, **kwargs)`."""
-
-    def __init__(self, url: str, db: str, user: str, password: str) -> None:
-        self.url, self.db, self.password = url.rstrip("/"), db, password
-        common = xmlrpc.client.ServerProxy(f"{self.url}/xmlrpc/2/common", allow_none=True)
-        # `docker compose up -d` returns before Odoo is serving, so give it a couple of minutes.
-        deadline = time.monotonic() + 120
-        while True:
-            try:
-                self.version = common.version()
-                break
-            except (OSError, xmlrpc.client.ProtocolError) as e:
-                if time.monotonic() > deadline:
-                    sys.exit(f"Can't reach Odoo at {self.url} ({e}). Is `docker compose up -d` running?")
-                print("Waiting for Odoo to start...", flush=True)
-                time.sleep(5)
-        self.uid = common.authenticate(db, user, password, {})
-        if not self.uid:
-            sys.exit(f"Odoo rejected the login for {user!r} on database {db!r}. Check ODOO_* in .env.")
-        self._models = xmlrpc.client.ServerProxy(f"{self.url}/xmlrpc/2/object", allow_none=True)
-
-    def call(self, model: str, method: str, *args, **kwargs):
-        return self._models.execute_kw(self.db, self.uid, self.password, model, method, list(args), kwargs)
-
-    def search_read(self, model: str, domain: list, fields: list[str], **kw) -> list[dict]:
-        return self.call(model, "search_read", domain, fields=fields, **kw)
-
-    def one_id(self, model: str, domain: list) -> int:
-        ids = self.call(model, "search", domain, limit=2)
-        if len(ids) != 1:
-            sys.exit(f"Expected exactly one {model} matching {domain}, found {len(ids)}.")
-        return ids[0]
-
-
-def connect() -> Odoo:
-    load_dotenv(ROOT / ".env")
-    missing = [k for k in ("ODOO_URL", "ODOO_DB", "ODOO_USER", "ODOO_PASSWORD") if not os.environ.get(k)]
-    if missing:
-        sys.exit(f"Set {', '.join(missing)} in .env (see .env.example).")
-    return Odoo(os.environ["ODOO_URL"], os.environ["ODOO_DB"], os.environ["ODOO_USER"], os.environ["ODOO_PASSWORD"])
+def connect() -> OdooClient:
+    """Log in as the admin from .env. `docker compose up -d` returns before Odoo serves, so wait up to 2 min."""
+    odoo = OdooClient(OdooSettings.from_env(), wait_seconds=120,
+                      on_wait=lambda: print("Waiting for Odoo to start...", flush=True))
+    odoo.connect()
+    return odoo
 
 
 def _dt(d: date, hour: int = 9) -> str:
     return f"{d.isoformat()} {hour:02d}:00:00"
 
 
-def _setup_company(odoo: Odoo) -> dict:
+def _setup_company(odoo: OdooClient) -> dict:
     company = load_company()
     street, locality = company.address
     city, state, postcode = re.fullmatch(r"(.+) ([A-Z]{2,3}) (\d{4})", locality).groups()
@@ -466,7 +429,7 @@ def _setup_company(odoo: Odoo) -> dict:
     return {"au": au, "terms": terms, "gst": gst, "uoms": uoms}
 
 
-def apply_plan(odoo: Odoo, plan: Plan) -> dict:
+def apply_plan(odoo: OdooClient, plan: Plan) -> dict:
     """Write the plan to Odoo. Returns the Odoo ids and names of what it created."""
     if not odoo.version.get("server_serie", "").startswith(ODOO_SERIES):
         sys.exit(f"This seed is written for Odoo {ODOO_SERIES}; the server is {odoo.version.get('server_version')}.")
@@ -544,7 +507,7 @@ def apply_plan(odoo: Odoo, plan: Plan) -> dict:
     return out
 
 
-def _receive(odoo: Odoo, po: PurchaseOrder, picking_ids: list[int], line_ids: list[int]) -> list[str]:
+def _receive(odoo: OdooClient, po: PurchaseOrder, picking_ids: list[int], line_ids: list[int]) -> list[str]:
     """Validate the PO's receipt for the planned quantities; any balance stays on a backorder."""
     pickings = odoo.search_read("stock.picking", [("id", "in", picking_ids), ("state", "not in", ["done", "cancel"])],
                                 ["name", "move_ids"])
@@ -565,6 +528,42 @@ def _receive(odoo: Odoo, po: PurchaseOrder, picking_ids: list[int], line_ids: li
     return [picking["name"]]
 
 
+# --- the OpsMesh Agent user ------------------------------------------------------------------------
+
+AGENT_NAME = "OpsMesh Agent"
+AGENT_EMAIL = "opsmesh-agent@coriopackaging.example"
+# Least privilege for the MCP server: read purchasing, create vendor bills. Odoo's billing group can
+# also post bills, so the MCP server's call policy is what keeps the agent to drafts. The separate
+# login means every bill it creates is stamped "Created by OpsMesh Agent" in Odoo.
+AGENT_GROUPS = ("base.group_user", "purchase.group_purchase_user", "account.group_account_invoice")
+
+
+def ensure_agent_user(odoo: OdooClient) -> int:
+    """Create or update the OpsMesh Agent login from ODOO_AGENT_USER / ODOO_AGENT_PASSWORD, then test it."""
+    agent = OdooSettings.from_env(agent=True)
+    if agent.user == odoo.settings.user:
+        raise OdooError("ODOO_AGENT_USER must be a separate login from ODOO_USER (the admin).")
+    group_ids = []
+    for xmlid in AGENT_GROUPS:
+        module, name = xmlid.split(".")
+        rows = odoo.search_read("ir.model.data", [("module", "=", module), ("name", "=", name),
+                                                  ("model", "=", "res.groups")], ["res_id"])
+        if not rows:
+            raise OdooError(f"Odoo has no group {xmlid}. Are Purchase and Invoicing installed?")
+        group_ids.append(rows[0]["res_id"])
+    vals = {"name": AGENT_NAME, "login": agent.user, "email": AGENT_EMAIL, "password": agent.password,
+            "active": True, "group_ids": [(6, 0, group_ids)]}
+    existing = odoo.call("res.users", "search", [("login", "=", agent.user)], context={"active_test": False})
+    if existing:
+        odoo.call("res.users", "write", existing, vals)
+        user_id, verb = existing[0], "Updated"
+    else:
+        user_id, verb = odoo.call("res.users", "create", vals), "Created"
+    OdooClient(agent).connect()  # proves the new login works
+    print(f"{verb} Odoo user {AGENT_NAME!r} (login {agent.user!r}) with {', '.join(AGENT_GROUPS)}")
+    return user_id
+
+
 # --- manifest and verification -----------------------------------------------------------------
 
 def _num(value) -> str:
@@ -577,7 +576,7 @@ def _money(value) -> str:
     return f"{q:.2f}" if q == q.quantize(D("0.01")) else _num(q)
 
 
-def build_manifest(plan: Plan, created: dict, odoo: Odoo) -> dict:
+def build_manifest(plan: Plan, created: dict, odoo: OdooClient) -> dict:
     tol = load_tolerances()
     po_name = {k: v["name"] for k, v in created["purchase_orders"].items()}
     # Receipt and billing status as Odoo now reports it, per PO line.
@@ -651,7 +650,7 @@ def build_manifest(plan: Plan, created: dict, odoo: Odoo) -> dict:
     }
 
 
-def verify(odoo: Odoo, manifest: dict) -> bool:
+def verify(odoo: OdooClient, manifest: dict) -> bool:
     """Read Odoo back and confirm every planted case is really there."""
     ok = True
 
@@ -740,14 +739,27 @@ def main(argv: list[str] | None = None) -> int:
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--verify", action="store_true", help="check a seeded database against the manifest")
     mode.add_argument("--plan", action="store_true", help="print the plan without touching Odoo")
+    mode.add_argument("--agent-user", action="store_true",
+                      help="only create or update the OpsMesh Agent login (for a database seeded earlier)")
     args = ap.parse_args(argv)
 
     plan = build_plan()
     if args.plan:
         print_plan(plan)
         return 0
+    try:
+        return _run(args, plan)
+    except OdooError as e:
+        sys.exit(str(e))
 
+
+def _run(args: argparse.Namespace, plan: Plan) -> int:
+    if not (args.verify or args.agent_user):
+        OdooSettings.from_env(agent=True)  # fail before seeding, not halfway through
     odoo = connect()
+    if args.agent_user:
+        ensure_agent_user(odoo)
+        return 0
     if args.verify:
         if not MANIFEST_PATH.exists():
             sys.exit(f"No manifest at {MANIFEST_PATH.relative_to(ROOT)}. Run the seed first.")
@@ -759,6 +771,7 @@ def main(argv: list[str] | None = None) -> int:
         MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
         MANIFEST_PATH.write_text(json.dumps(manifest, indent=2) + "\n")
         print(f"Wrote {MANIFEST_PATH.relative_to(ROOT)}")
+        ensure_agent_user(odoo)
 
     print("Verifying against Odoo")
     if not verify(odoo, manifest):

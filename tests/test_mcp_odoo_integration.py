@@ -1,0 +1,90 @@
+"""The Odoo MCP server end to end: launched from .mcp.json over stdio, against the local seeded Odoo.
+
+Skipped by default (CI has no Odoo). To run it:
+
+    docker compose up -d
+    .venv/bin/python -m scripts.seed_odoo            # once, on a fresh database
+    OPSMESH_ODOO_TESTS=1 .venv/bin/python -m pytest -m odoo
+
+It creates one draft bill as the OpsMesh Agent user, checks it, then deletes it with
+the admin login so the database is left as it was.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import uuid
+
+import pytest
+from mcp import Client, StdioServerParameters
+
+from opsmesh.config import ROOT
+from opsmesh.erp.odoo_client import OdooClient, OdooSettings
+
+pytestmark = [
+    pytest.mark.odoo,
+    pytest.mark.skipif(os.environ.get("OPSMESH_ODOO_TESTS") != "1",
+                       reason="needs the local Odoo; set OPSMESH_ODOO_TESTS=1 to run"),
+]
+
+
+def _server_params() -> StdioServerParameters:
+    """Exactly what Claude Code runs: the command in .mcp.json, started from the repo root."""
+    server = json.loads((ROOT / ".mcp.json").read_text())["mcpServers"]["odoo"]
+    return StdioServerParameters(command=server["command"], args=server["args"], cwd=str(ROOT))
+
+
+def test_mcp_server_against_local_odoo():
+    admin = OdooClient(OdooSettings.from_env())
+    ref = f"MCP-TEST-{uuid.uuid4().hex[:8].upper()}"
+    created: list[int] = []
+
+    async def session():
+        async with Client(_server_params(), read_timeout_seconds=60) as c:
+            names = {t.name for t in (await c.list_tools()).tools}
+            assert names == {"get_purchase_order", "get_receipts", "get_vendor_bill", "list_open_bills",
+                             "create_draft_bill"}
+
+            async def ok(tool: str, args: dict) -> dict:
+                result = await c.call_tool(tool, args)
+                assert not result.is_error, result.content[0].text
+                return result.structured_content
+
+            # M3 in data/odoo/seed_manifest.json: 300 pallets ordered, 280 received.
+            po = await ok("get_purchase_order", {"po_ref": "P00020"})
+            assert po["supplier"]["code"] == "V1007"
+            assert (po["lines"][0]["quantity_ordered"], po["lines"][0]["quantity_received"]) == ("300", "280")
+            receipts = await ok("get_receipts", {"po_ref": "P00020"})
+            assert receipts["lines"][0]["quantity_received"] == "280"
+
+            # M6: the same supplier invoice number entered twice.
+            dup = await ok("get_vendor_bill", {"bill_ref": "INV-003789"})
+            assert len(dup["matches"]) == 2 and "duplicate" in dup["warning"]
+
+            open_bills = await ok("list_open_bills", {"supplier": "V1002"})
+            assert open_bills["total_open"] >= 2
+
+            missing = await c.call_tool("get_purchase_order", {"po_ref": "P09999"})
+            assert missing.is_error and "not found" in missing.content[0].text
+
+            # P00026 is fully received and unbilled in the seed.
+            out = await ok("create_draft_bill", {"po_ref": "P00026", "bill_ref": ref, "invoice_date": "2026-11-30",
+                                                 "lines": [{"po_line": 1, "quantity": 10}]})
+            created.append(out["bill"]["odoo_id"])
+            assert out["bill"]["status"] == "draft" and out["bill"]["created_by"] == "OpsMesh Agent"
+            assert out["bill"]["purchase_orders"] == ["P00026"]
+
+    try:
+        asyncio.run(session())
+        assert len(created) == 1
+        bill, = admin.call("account.move", "read", created, ["state", "auto_post", "move_type", "create_uid", "ref"])
+        assert (bill["state"], bill["auto_post"], bill["move_type"], bill["ref"]) == ("draft", "no", "in_invoice", ref)
+        login = admin.call("res.users", "read", [bill["create_uid"][0]], ["login"])[0]["login"]
+        assert login == OdooSettings.from_env(agent=True).user
+    finally:
+        if created:
+            admin.call("account.move", "unlink", created)
+        leftovers = admin.call("account.move", "search_count", [("ref", "=", ref)])
+        assert leftovers == 0

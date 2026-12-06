@@ -180,7 +180,7 @@ You need Docker Desktop and about 2.5 GB of disk for the images.
 cp .env.example .env
 ```
 
-If you already have a `.env`, copy the `ODOO_*` lines across instead. Then set `ODOO_PASSWORD` to anything you like: it becomes the Odoo admin password when the database is first created.
+If you already have a `.env`, copy the `ODOO_*` lines across instead. Then set `ODOO_PASSWORD` to anything you like: it becomes the Odoo admin password when the database is first created. Set `ODOO_AGENT_PASSWORD` too: it's for the login the [MCP server](#mcp-server-odoo-for-agents) uses.
 
 ```bash
 docker compose up -d
@@ -200,6 +200,7 @@ The script talks to Odoo over its XML-RPC API, and finishes by reading everythin
 - **30 purchase orders**, from late September to mid-November 2026.
 - **Goods receipts:** 22 POs fully received, 3 partly received with the balance on backorder, 3 not received yet. The other 2 are freight, which has no receipt.
 - **27 posted vendor bills**, with 3 POs still waiting on the supplier's invoice.
+- **An "OpsMesh Agent" login** for the MCP server, with purchasing and billing rights only.
 
 Some bills are wrong on purpose, and some are deliberately *almost* wrong. Every case is recorded in [data/odoo/seed_manifest.json](data/odoo/seed_manifest.json), so the agents can be scored on what they catch and on what they wrongly flag:
 
@@ -231,6 +232,41 @@ The seed refuses to run twice on the same database. To start over, use `down -v`
 
 **One thing to know:** Odoo 19 deprecated the XML-RPC endpoint, and it's scheduled for removal in Odoo 22. It works fine on the pinned Odoo 20. The compose file mutes the per-call deprecation warning in Odoo's log, and moving to Odoo's newer JSON-2 API is a small, contained change for later.
 
+## MCP server: Odoo for agents
+
+[opsmesh/mcp/odoo_server.py](opsmesh/mcp/odoo_server.py) lets an agent look things up in the local Odoo and enter draft bills. It uses MCP, the open protocol Claude uses to call tools. It's registered for this project in [.mcp.json](.mcp.json), so Claude Code picks it up when you start `claude` in the repo folder. The first time, Claude Code asks you to approve the `odoo` server.
+
+| Tool | What it gives the agent |
+|---|---|
+| `get_purchase_order(po_ref)` | Supplier, status, totals, and each line: quantity, unit price, received, billed |
+| `get_receipts(po_ref)` | Quantity received per PO line, what's still on backorder, and each goods receipt with its date and note |
+| `get_vendor_bill(bill_ref)` | Lines, amounts, payment status and the linked PO. Takes Odoo's bill number or the supplier's invoice number, and returns every match, so a duplicate shows up as two bills |
+| `list_open_bills(supplier=None)` | Draft and unpaid bills, soonest due first. The supplier can be a name, ABN or code like V1002 |
+| `create_draft_bill(po_ref, lines, bill_ref, invoice_date)` | A **draft** vendor bill against a confirmed PO, plus warnings if a price is above the PO, a quantity is more than was received, or the invoice number is already on file |
+
+For example, asked about P00020, an agent sees 300 pallets ordered, 280 received and 300 billed, and the receipt note saying 20 were rejected for broken bearers.
+
+### Guardrails
+
+The agent can read, and it can create draft bills. Nothing else.
+
+- **An allowlist enforces draft-only.** Every Odoo call goes through a policy in [opsmesh/erp/odoo_client.py](opsmesh/erp/odoo_client.py) before it leaves the server. Reads are allowed on 9 purchasing, stock and accounting tables. The one write allowed is creating a record in `account.move`, Odoo's table for bills and journal entries, and only with `move_type='in_invoice'` (a vendor bill). Customer invoices, credit notes and journal entries are refused. So is any bill that tries to set its status, an auto-post date or a payment field. Posting, confirming, validating, editing, deleting and paying are all refused. After creating a bill, the server reads it back and reports an error unless it's still a plain draft.
+- **A dedicated Odoo user adds an audit trail.** The server logs in as "OpsMesh Agent", not admin, so every bill it creates shows "Created by OpsMesh Agent" in Odoo. You can always tell the agent's work from a person's. The user has Purchase (User) and Billing rights. Billing rights alone would let it post a bill from Odoo's screens. The allowlist is what keeps it to drafts.
+- **Clear errors, not stack traces.** Bad input and Odoo problems come back as one plain sentence, like "PO 'P00099' not found. Odoo PO numbers look like P00012." References are checked before anything is sent to Odoo, and wildcards aren't accepted.
+
+### Setting it up
+
+1. Set `ODOO_AGENT_USER` and `ODOO_AGENT_PASSWORD` in `.env` (see `.env.example`). Any password works.
+2. A full seed creates the user. If your database was seeded before the agent user existed, run `.venv/bin/python -m scripts.seed_odoo --agent-user`. It's safe to re-run: it resets the user's rights and password.
+3. Start `claude` in the repo folder and approve the `odoo` server. To run the server by hand: `.venv/bin/python -m opsmesh.mcp.odoo_server` (it waits for an MCP client on stdin).
+
+| Test | Command |
+|---|---|
+| Offline, as in CI | `.venv/bin/python -m pytest tests/test_mcp_odoo.py` |
+| End to end, against the local Odoo | `OPSMESH_ODOO_TESTS=1 .venv/bin/python -m pytest -m odoo` |
+
+The offline tests run on a small in-memory Odoo ([tests/fake_odoo.py](tests/fake_odoo.py)) and check that refused calls never reach it. The end-to-end test starts the server the same way Claude Code does, creates one draft bill as OpsMesh Agent, checks it, then deletes it.
+
 ## Project layout
 
 ```
@@ -239,18 +275,21 @@ opsmesh/
   agents/      intake + exception agents, router, LangGraph workflow
   data/        synthetic dataset generator and PDF layouts
   replay/      recording, accuracy scoring, web export
+  live/        GitHub Actions live mode: issue parsing, gate, state branch, comments
+  erp/         Odoo XML-RPC client and the agent call policy (the allowlist)
+  mcp/         MCP server exposing Odoo to agents
+.mcp.json      registers the Odoo MCP server for Claude Code
 config/        tolerances and approval rules (YAML)
 data/          vendor master, POs, receipts, AP ledger, invoices, replays, answer key
-  live/        GitHub Actions live mode: issue parsing, gate, state branch, comments
 web/           React + TypeScript replay site (GitHub Pages)
 app/, streamlit_app.py   local Streamlit console with live mode
 docker-compose.yml, docker/odoo/   local Odoo 20 + Postgres
 scripts/seed_odoo.py   seeds Odoo with suppliers, POs, receipts and bills (planted cases)
 data/odoo/     seed_manifest.json: the planted cases, as an answer key
-tests/         pytest: engine, schema, offline graph, Streamlit smoke test, Odoo seed plan
+tests/         pytest: engine, schema, offline graph, Streamlit smoke test, Odoo seed plan, MCP server
 ```
 
-**Stack:** Python 3.13, LangGraph, Anthropic SDK (`claude-sonnet-5-5`, structured outputs, adaptive thinking, server-side refusal fallback), Pydantic, reportlab, Streamlit, React 19 + TypeScript + Vite, Vitest, GitHub Actions.
+**Stack:** Python 3.13, LangGraph, Anthropic SDK (`claude-sonnet-5-5`, structured outputs, adaptive thinking, server-side refusal fallback), Pydantic, MCP Python SDK, Odoo 20 Community, reportlab, Streamlit, React 19 + TypeScript + Vite, Vitest, GitHub Actions.
 
 ---
 

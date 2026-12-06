@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "odoo": {
+      "type": "stdio",
+      "command": ".venv/bin/python",
+      "args": ["-m", "opsmesh.mcp.odoo_server"]
+    }
+  }
+}
