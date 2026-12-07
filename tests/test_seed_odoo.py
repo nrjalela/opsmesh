@@ -14,7 +14,9 @@ from opsmesh.engine.models import (
     GoodsReceipt, GRLine, InvoiceDocument, InvoiceLine, LedgerLine, POLine, PostedInvoice, PurchaseOrder, Vendor,
 )
 from opsmesh.engine.money import cents
-from scripts.seed_odoo import LAST_DATE, Plan, build_plan
+from scripts.seed_odoo import (
+    AGENT_NO_DELETE_MODEL, LAST_DATE, Plan, agent_no_delete_domain, build_plan,
+)
 
 
 @pytest.fixture(scope="module")
@@ -178,3 +180,18 @@ def test_engine_flags_each_mismatch_as_expected_and_nothing_else(plan):
         assert results[case.bill_key] == expected, case.id
     flagged_clean = {k: v for k, v in results.items() if v and not plan.bill(k).case_id}
     assert flagged_clean == {}
+
+
+class _User:
+    """Just enough of Odoo's `user` for the restriction domain: the ids of every group the user is in."""
+
+    def __init__(self, group_ids: list[int]) -> None:
+        self.all_group_ids = type("Groups", (), {"ids": group_ids})()
+
+
+def test_agent_no_delete_restriction_blocks_only_the_agent_group():
+    domain = agent_no_delete_domain(77)
+    # Odoo evaluates the string per user with safe_eval; plain eval is the same for this expression.
+    assert eval(domain, {"user": _User([1, 12, 77])}) == [(0, "=", 1)]  # matches no record: no deletes
+    assert eval(domain, {"user": _User([1, 12])}) == []  # matches every record: admin unaffected
+    assert AGENT_NO_DELETE_MODEL == "account.move"

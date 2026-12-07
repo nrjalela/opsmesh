@@ -8,8 +8,8 @@ It speaks MCP over stdio and logs to stderr. It logs in to Odoo as the "OpsMesh 
 user (ODOO_AGENT_USER / ODOO_AGENT_PASSWORD in .env, created by scripts/seed_odoo.py),
 so every bill it creates shows "Created by OpsMesh Agent" in Odoo.
 
-Tools: get_purchase_order, get_receipts, get_vendor_bill, list_open_bills (read-only),
-and create_draft_bill, the only tool that writes. Every Odoo call goes through
+Tools: get_purchase_order, get_receipts, get_vendor_bill, get_bills_for_po, list_open_bills
+(read-only), and create_draft_bill, the only tool that writes. Every Odoo call goes through
 AGENT_POLICY (opsmesh/erp/odoo_client.py), which refuses anything that could post,
 confirm, pay or delete, before the request leaves this process.
 """
@@ -29,8 +29,8 @@ from pydantic import Field
 
 from opsmesh.erp.odoo_client import OdooClient, OdooError, OdooSettings, agent_policy
 from opsmesh.mcp.odoo_tools import (
-    BillLookup, DraftBillResult, DraftLine, MAX_DRAFT_LINES, MAX_OPEN_BILLS, OdooTools, OpenBills, PurchaseOrder,
-    Receipts,
+    MAX_DRAFT_LINES, MAX_OPEN_BILLS, BillLookup, BillsForPO, DraftBillResult, DraftLine, OdooTools, OpenBills,
+    PurchaseOrder, Receipts,
 )
 
 log = logging.getLogger("opsmesh.mcp.odoo")
@@ -71,7 +71,7 @@ def _run(fn: Callable[..., T], *args, **kwargs) -> T:
 
 
 def build_server(client_factory: Callable[[], OdooClient] = agent_client) -> MCPServer:
-    """The server with its five tools. Tests pass a factory that returns a client on a fake Odoo."""
+    """The server with its six tools. Tests pass a factory that returns a client on a fake Odoo."""
     tools = OdooTools(client_factory)
     mcp = MCPServer("opsmesh-odoo", title="OpsMesh Odoo", instructions=INSTRUCTIONS)
 
@@ -98,6 +98,15 @@ def build_server(client_factory: Callable[[], OdooClient] = agent_client) -> MCP
         Returns every match. More than one match on a supplier invoice number usually means a duplicate bill.
         """
         return _run(tools.get_vendor_bill, bill_ref)
+
+    @mcp.tool(name="get_bills_for_po", title="Get every bill for a PO", annotations=READ_ONLY)
+    def get_bills_for_po(po_ref: PoRef) -> BillsForPO:
+        """Every vendor bill and credit note linked to a PO, in any state: draft, posted, paid or cancelled.
+
+        Each has the supplier's reference, status, payment status, amounts and due date. Totals count posted
+        documents only. Warnings flag a supplier invoice number used twice, or posted bills above the PO total.
+        """
+        return _run(tools.get_bills_for_po, po_ref)
 
     @mcp.tool(name="list_open_bills", title="List open vendor bills", annotations=READ_ONLY)
     def list_open_bills(

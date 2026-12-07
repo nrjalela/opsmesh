@@ -22,7 +22,8 @@ from opsmesh.mcp.odoo_tools import DraftLine, OdooTools
 from tests.fake_odoo import FakeOdoo, matches
 
 SETTINGS = OdooSettings("http://odoo.test", "opsmesh", "opsmesh-agent", "not-a-real-password")
-TOOL_NAMES = {"get_purchase_order", "get_receipts", "get_vendor_bill", "list_open_bills", "create_draft_bill"}
+TOOL_NAMES = {"get_purchase_order", "get_receipts", "get_vendor_bill", "get_bills_for_po", "list_open_bills",
+              "create_draft_bill"}
 
 
 def client_for(odoo: FakeOdoo) -> OdooClient:
@@ -140,7 +141,7 @@ def test_refused_calls_never_reach_odoo(odoo):
 
 # --- tools ------------------------------------------------------------------------------------------
 
-def test_server_lists_five_tools_with_the_right_hints(odoo):
+def test_server_lists_six_tools_with_the_right_hints(odoo):
     async def go():
         async with Client(odoo_server.build_server(lambda: client_for(odoo))) as c:
             return (await c.list_tools()).tools
@@ -220,6 +221,69 @@ def test_get_vendor_bill_by_odoo_number(odoo):
 
 def test_get_vendor_bill_not_found(odoo):
     assert "No vendor bill matches 'INV-999999'" in error(odoo, "get_vendor_bill", {"bill_ref": "INV-999999"})
+
+
+def test_get_bills_for_po_lists_every_state(odoo):
+    found = ok(odoo, "get_bills_for_po", {"po_ref": "p00011"})
+    assert found["po"] == "P00011" and found["supplier"] == "Surf Coast Corrugated Pty Ltd"
+    got = [(b["bill"], b["kind"], b["status"], b["payment_status"], b["linked_by"]) for b in found["bills"]]
+    assert got == [
+        ("BILL/26-27/10/0003", "vendor bill", "posted", "paid", "source document only"),
+        ("BILL/26-27/10/0010", "vendor bill", "posted", "not_paid", "PO lines"),
+        ("BILL/26-27/10/0011", "vendor bill", "cancel", "not_paid", "source document only"),
+        ("BILL/26-27/10/0012", "vendor bill", "posted", "not_paid", "PO lines"),
+        ("RBILL/26-27/11/0001", "vendor credit note", "posted", "not_paid", "PO lines"),
+    ]
+    paid = found["bills"][0]
+    assert paid == {"bill": "BILL/26-27/10/0003", "odoo_id": 3, "kind": "vendor bill",
+                    "supplier_reference": "INV-003779", "invoice_date": "2026-10-12", "due_date": "2026-11-30",
+                    "status": "posted", "status_label": "Posted", "payment_status": "paid",
+                    "payment_status_label": "Paid", "currency": "AUD", "amount_untaxed": "1000.00",
+                    "amount_tax": "100.00", "amount_total": "1100.00", "amount_due": "0.00",
+                    "created_by": "Administrator", "linked_by": "source document only"}
+
+
+def test_get_bills_for_po_totals_count_posted_documents_only(odoo):
+    found = ok(odoo, "get_bills_for_po", {"po_ref": "P00011"})
+    # 1,000 + 7,375 + 7,375 posted bills, less the 100 credit note; the cancelled 500 doesn't count.
+    assert found["posted_net_untaxed"] == "15650.00"
+    # Owed: 8,112.50 twice (the paid bill owes nothing), less 110 of unused credit.
+    assert found["net_amount_due"] == "16115.00"
+    assert found["po_amount_untaxed"] == "7375.00"
+
+
+def test_get_bills_for_po_warns_on_duplicates_and_overbilling(odoo):
+    warnings = ok(odoo, "get_bills_for_po", {"po_ref": "P00011"})["warnings"]
+    assert warnings == [
+        "Supplier invoice number INV-003789 is on 2 bills (BILL/26-27/10/0010, BILL/26-27/10/0012). "
+        "This may be a duplicate.",
+        "Posted bills come to 15650.00 ex GST, 8275.00 more than the PO total of 7375.00.",
+    ]  # the cancelled INV-003788 isn't part of either
+
+
+def test_get_bills_for_po_with_no_bills_yet(odoo):
+    found = ok(odoo, "get_bills_for_po", {"po_ref": "P00020"})
+    assert found["bills"] == [] and found["warnings"] == []
+    assert found["posted_net_untaxed"] == found["net_amount_due"] == "0.00"
+
+
+def test_get_bills_for_po_includes_drafts_but_not_in_totals(odoo):
+    _draft(odoo, lines=[{"po_line": 1, "quantity": "280"}], bill_ref="MPL-2290")
+    found = ok(odoo, "get_bills_for_po", {"po_ref": "P00020"})
+    (bill,) = found["bills"]
+    assert (bill["bill"], bill["status"], bill["created_by"]) == ("/", "draft", "OpsMesh Agent")
+    assert bill["amount_untaxed"] == "6720.00" and bill["supplier_reference"] == "MPL-2290"
+    assert found["posted_net_untaxed"] == "0.00"
+
+
+def test_get_bills_for_po_is_read_only(odoo):
+    ok(odoo, "get_bills_for_po", {"po_ref": "P00011"})
+    assert odoo.calls and odoo.writes() == []
+
+
+def test_get_bills_for_po_errors(odoo):
+    assert "PO 'P00099' not found" in error(odoo, "get_bills_for_po", {"po_ref": "P00099"})
+    assert "doesn't look right" in error(odoo, "get_bills_for_po", {"po_ref": "P%"})
 
 
 def test_list_open_bills_skips_paid_bills_and_credit_notes(odoo):

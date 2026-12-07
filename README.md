@@ -200,7 +200,7 @@ The script talks to Odoo over its XML-RPC API, and finishes by reading everythin
 - **30 purchase orders**, from late September to mid-November 2026.
 - **Goods receipts:** 22 POs fully received, 3 partly received with the balance on backorder, 3 not received yet. The other 2 are freight, which has no receipt.
 - **27 posted vendor bills**, with 3 POs still waiting on the supplier's invoice.
-- **An "OpsMesh Agent" login** for the MCP server, with purchasing and billing rights only.
+- **An "OpsMesh Agent" login** for the MCP server, with purchasing and billing rights only, and no right to delete bills.
 
 Some bills are wrong on purpose, and some are deliberately *almost* wrong. Every case is recorded in [data/odoo/seed_manifest.json](data/odoo/seed_manifest.json), so the agents can be scored on what they catch and on what they wrongly flag:
 
@@ -241,6 +241,7 @@ The seed refuses to run twice on the same database. To start over, use `down -v`
 | `get_purchase_order(po_ref)` | Supplier, status, totals, and each line: quantity, unit price, received, billed |
 | `get_receipts(po_ref)` | Quantity received per PO line, what's still on backorder, and each goods receipt with its date and note |
 | `get_vendor_bill(bill_ref)` | Lines, amounts, payment status and the linked PO. Takes Odoo's bill number or the supplier's invoice number, and returns every match, so a duplicate shows up as two bills |
+| `get_bills_for_po(po_ref)` | Every bill and credit note on a PO, in any state (draft, posted, paid or cancelled), with the supplier's reference, status, amounts and due date. Totals count posted bills only, and warnings flag a reused invoice number or bills above the PO total |
 | `list_open_bills(supplier=None)` | Draft and unpaid bills, soonest due first. The supplier can be a name, ABN or code like V1002 |
 | `create_draft_bill(po_ref, lines, bill_ref, invoice_date)` | A **draft** vendor bill against a confirmed PO, plus warnings if a price is above the PO, a quantity is more than was received, or the invoice number is already on file |
 
@@ -251,7 +252,8 @@ For example, asked about P00020, an agent sees 300 pallets ordered, 280 received
 The agent can read, and it can create draft bills. Nothing else.
 
 - **An allowlist enforces draft-only.** Every Odoo call goes through a policy in [opsmesh/erp/odoo_client.py](opsmesh/erp/odoo_client.py) before it leaves the server. Reads are allowed on 9 purchasing, stock and accounting tables. The one write allowed is creating a record in `account.move`, Odoo's table for bills and journal entries, and only with `move_type='in_invoice'` (a vendor bill). Customer invoices, credit notes and journal entries are refused. So is any bill that tries to set its status, an auto-post date or a payment field. Posting, confirming, validating, editing, deleting and paying are all refused. After creating a bill, the server reads it back and reports an error unless it's still a plain draft.
-- **A dedicated Odoo user adds an audit trail.** The server logs in as "OpsMesh Agent", not admin, so every bill it creates shows "Created by OpsMesh Agent" in Odoo. You can always tell the agent's work from a person's. The user has Purchase (User) and Billing rights. Billing rights alone would let it post a bill from Odoo's screens. The allowlist is what keeps it to drafts.
+- **A dedicated Odoo user adds an audit trail.** The server logs in as "OpsMesh Agent", not admin, so every bill it creates shows "Created by OpsMesh Agent" in Odoo. You can always tell the agent's work from a person's. The user has Purchase (User) and Billing rights. Those rights alone would let it post a bill from Odoo's screens, so the allowlist is what keeps it to drafts.
+- **Odoo itself won't let the agent delete.** Both Purchase (User) and Billing normally allow deleting draft bills. The seed adds a group, "OpsMesh Agent: no deleting", and an Odoo access restriction that stops its members deleting any bill or journal entry. So even someone using the agent's password directly, without the MCP server, can't delete a bill. Cleanup in the tests is done by the admin login.
 - **Clear errors, not stack traces.** Bad input and Odoo problems come back as one plain sentence, like "PO 'P00099' not found. Odoo PO numbers look like P00012." References are checked before anything is sent to Odoo, and wildcards aren't accepted.
 
 ### Setting it up
@@ -265,7 +267,7 @@ The agent can read, and it can create draft bills. Nothing else.
 | Offline, as in CI | `.venv/bin/python -m pytest tests/test_mcp_odoo.py` |
 | End to end, against the local Odoo | `OPSMESH_ODOO_TESTS=1 .venv/bin/python -m pytest -m odoo` |
 
-The offline tests run on a small in-memory Odoo ([tests/fake_odoo.py](tests/fake_odoo.py)) and check that refused calls never reach it. The end-to-end test starts the server the same way Claude Code does, creates one draft bill as OpsMesh Agent, checks it, then deletes it.
+The offline tests run on a small in-memory Odoo ([tests/fake_odoo.py](tests/fake_odoo.py)) and check that refused calls never reach it. The end-to-end tests start the server the same way Claude Code does, create a draft bill as OpsMesh Agent and check it. They also prove the agent login can't delete a bill, even when it goes to Odoo directly. The admin login then deletes the drafts.
 
 ## Project layout
 

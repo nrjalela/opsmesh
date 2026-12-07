@@ -1,7 +1,8 @@
 """What the Odoo MCP tools do, kept apart from the MCP wiring so tests can run them on a fake Odoo.
 
-Five operations over the local Odoo (see opsmesh/mcp/odoo_server.py for the server):
-purchase orders, goods receipts, vendor bills, open bills, and creating a DRAFT vendor bill.
+Six operations over the local Odoo (see opsmesh/mcp/odoo_server.py for the server):
+purchase orders, goods receipts, vendor bills, every bill on a PO, open bills, and creating
+a DRAFT vendor bill.
 Every call goes through OdooClient under AGENT_POLICY, so even a bug here can't post,
 confirm, pay or delete anything: those calls are refused before they reach Odoo.
 
@@ -152,6 +153,39 @@ class BillLookup(BaseModel):
     query: str
     matches: list[VendorBill]
     warning: str | None = None
+
+
+class POBill(BaseModel):
+    bill: str = Field(description="Odoo's number; drafts show '/' until posted")
+    odoo_id: int
+    kind: str = Field(description="'vendor bill' or 'vendor credit note'")
+    supplier_reference: str | None = Field(description="The supplier's own invoice or credit note number")
+    invoice_date: str | None
+    due_date: str | None
+    status: str
+    status_label: str
+    payment_status: str | None
+    payment_status_label: str | None
+    currency: str
+    amount_untaxed: str = Field(description="Ex GST")
+    amount_tax: str
+    amount_total: str
+    amount_due: str
+    created_by: str | None
+    linked_by: str = Field(description="'PO lines' if bill lines are matched to the PO's lines, "
+                                       "'source document only' if only the bill's source document names the PO")
+
+
+class BillsForPO(BaseModel):
+    po: str
+    supplier: str
+    po_amount_untaxed: str
+    billing_status: str | None
+    bills: list[POBill] = Field(description="Oldest first, in every state including draft, paid and cancelled")
+    posted_net_untaxed: str = Field(description="Posted bills minus posted credit notes, ex GST. "
+                                                "Drafts and cancelled bills don't count.")
+    net_amount_due: str = Field(description="Still owed on posted bills, less unused posted credit notes")
+    warnings: list[str]
 
 
 class OpenBill(BaseModel):
@@ -414,6 +448,60 @@ class OdooTools:
             else:
                 warning = f"{len(matches)} bills match {ref!r} ({names}), from different suppliers."
         return BillLookup(query=ref, matches=matches, warning=warning)
+
+    # -- get_bills_for_po --
+
+    def get_bills_for_po(self, po_ref: str) -> BillsForPO:
+        po = self._find_po(po_ref)
+        pol_ids = [ln["id"] for ln in self._po_lines(po["id"])]
+        via_lines: set[int] = set()
+        if pol_ids:
+            via_lines = {r["move_id"][0] for r in self.odoo.search_read(
+                "account.move.line", [("purchase_line_id", "in", pol_ids)], ["move_id"])}
+        via_origin = set(self.odoo.call("account.move", "search", [
+            ("move_type", "in", ["in_invoice", "in_refund"]), ("invoice_origin", "=ilike", po["name"])]))
+        ids = sorted(via_lines | via_origin)
+        rows = self.odoo.search_read("account.move", [
+            ("id", "in", ids), ("move_type", "in", ["in_invoice", "in_refund"])], [
+            "name", "ref", "move_type", "invoice_date", "invoice_date_due", "state", "payment_state", "currency_id",
+            "amount_untaxed", "amount_tax", "amount_total", "amount_residual", "create_uid"],
+            order="invoice_date, id") if ids else []
+
+        bills, net, due = [], D(0), D(0)
+        for r in rows:
+            sign = -1 if r["move_type"] == "in_refund" else 1
+            if r["state"] == "posted":
+                net += sign * D(str(r["amount_untaxed"]))
+                due += sign * D(str(r["amount_residual"]))
+            bills.append(POBill(
+                bill=r["name"] or "/", odoo_id=r["id"],
+                kind="vendor bill" if r["move_type"] == "in_invoice" else "vendor credit note",
+                supplier_reference=r["ref"] or None, invoice_date=r["invoice_date"] or None,
+                due_date=r["invoice_date_due"] or None, status=r["state"],
+                status_label=BILL_STATUS.get(r["state"], r["state"]), payment_status=r["payment_state"] or None,
+                payment_status_label=PAYMENT_STATUS.get(r["payment_state"]) if r["payment_state"] else None,
+                currency=_name(r["currency_id"]) or "", amount_untaxed=_money(r["amount_untaxed"]),
+                amount_tax=_money(r["amount_tax"]), amount_total=_money(r["amount_total"]),
+                amount_due=_money(r["amount_residual"]), created_by=_name(r["create_uid"]),
+                linked_by="PO lines" if r["id"] in via_lines else "source document only",
+            ))
+
+        warnings = []
+        refs: dict[str, list[str]] = {}
+        for b in bills:
+            if b.kind == "vendor bill" and b.status != "cancel" and b.supplier_reference:
+                refs.setdefault(b.supplier_reference.upper(), []).append(b.bill)
+        for ref, names in refs.items():
+            if len(names) > 1:
+                warnings.append(f"Supplier invoice number {ref} is on {len(names)} bills ({', '.join(names)}). "
+                                "This may be a duplicate.")
+        po_untaxed = D(str(po["amount_untaxed"]))
+        if net > po_untaxed:
+            warnings.append(f"Posted bills come to {_money(net)} ex GST, {_money(net - po_untaxed)} more than "
+                            f"the PO total of {_money(po_untaxed)}.")
+        return BillsForPO(po=po["name"], supplier=po["partner_id"][1], po_amount_untaxed=_money(po_untaxed),
+                          billing_status=po["invoice_status"] or None, bills=bills,
+                          posted_net_untaxed=_money(net), net_amount_due=_money(due), warnings=warnings)
 
     # -- list_open_bills --
 

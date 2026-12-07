@@ -537,6 +537,38 @@ AGENT_EMAIL = "opsmesh-agent@coriopackaging.example"
 # login means every bill it creates is stamped "Created by OpsMesh Agent" in Odoo.
 AGENT_GROUPS = ("base.group_user", "purchase.group_purchase_user", "account.group_account_invoice")
 
+# Deleting is taken away in Odoo itself, not just by the call policy. In Odoo 20, group permissions
+# (ir.access records with a group) add up, and both Purchase / User and Billing allow deleting vendor
+# bills, so dropping a group wouldn't help. A restriction (an ir.access record with no group) applies
+# to every user; its domain scopes this one to members of AGENT_NO_DELETE_GROUP, who match no records.
+AGENT_NO_DELETE_GROUP = "OpsMesh Agent: no deleting"
+AGENT_NO_DELETE_ACCESS = "OpsMesh Agent can't delete journal entries"
+AGENT_NO_DELETE_MODEL = "account.move"
+
+
+def agent_no_delete_domain(group_id: int) -> str:
+    """Restriction domain, evaluated by Odoo per user: no records for the agent group, all for everyone else."""
+    return f"[(0, '=', 1)] if {int(group_id)} in user.all_group_ids.ids else []"
+
+
+def _ensure_no_delete(odoo: OdooClient) -> int:
+    """Create or refresh the agent's no-delete group and the restriction on account.move. Returns the group id."""
+    found = odoo.call("res.groups", "search", [("name", "=", AGENT_NO_DELETE_GROUP)], limit=1)
+    group_id = found[0] if found else odoo.call("res.groups", "create", {
+        "name": AGENT_NO_DELETE_GROUP,
+        "comment": "Members can't delete journal entries (bills, invoices, entries), draft or posted. "
+                   "Created by scripts/seed_odoo.py for the OpsMesh Agent login."})
+    model_id = odoo.one_id("ir.model", [("model", "=", AGENT_NO_DELETE_MODEL)])
+    vals = {"name": AGENT_NO_DELETE_ACCESS, "model_id": model_id, "group_id": False, "operation": "d",
+            "domain": agent_no_delete_domain(group_id), "active": True}
+    existing = odoo.call("ir.access", "search", [("name", "=", AGENT_NO_DELETE_ACCESS)],
+                         context={"active_test": False})
+    if existing:
+        odoo.call("ir.access", "write", existing, vals)
+    else:
+        odoo.call("ir.access", "create", vals)
+    return group_id
+
 
 def ensure_agent_user(odoo: OdooClient) -> int:
     """Create or update the OpsMesh Agent login from ODOO_AGENT_USER / ODOO_AGENT_PASSWORD, then test it."""
@@ -551,6 +583,7 @@ def ensure_agent_user(odoo: OdooClient) -> int:
         if not rows:
             raise OdooError(f"Odoo has no group {xmlid}. Are Purchase and Invoicing installed?")
         group_ids.append(rows[0]["res_id"])
+    group_ids.append(_ensure_no_delete(odoo))
     vals = {"name": AGENT_NAME, "login": agent.user, "email": AGENT_EMAIL, "password": agent.password,
             "active": True, "group_ids": [(6, 0, group_ids)]}
     existing = odoo.call("res.users", "search", [("login", "=", agent.user)], context={"active_test": False})
@@ -560,7 +593,8 @@ def ensure_agent_user(odoo: OdooClient) -> int:
     else:
         user_id, verb = odoo.call("res.users", "create", vals), "Created"
     OdooClient(agent).connect()  # proves the new login works
-    print(f"{verb} Odoo user {AGENT_NAME!r} (login {agent.user!r}) with {', '.join(AGENT_GROUPS)}")
+    print(f"{verb} Odoo user {AGENT_NAME!r} (login {agent.user!r}) with {', '.join(AGENT_GROUPS)}; "
+          f"group {AGENT_NO_DELETE_GROUP!r} blocks it from deleting {AGENT_NO_DELETE_MODEL} records")
     return user_id
 
 
