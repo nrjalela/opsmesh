@@ -1,11 +1,18 @@
 """The AP workflow as a LangGraph state machine.
 
-    intake (LLM) -> validate (code) -> match (code) -> [explain (LLM)] -> route (code)
+    intake (LLM) -> validate (code) -> [gather (LLM + Odoo MCP)] -> match (code) -> [explain (LLM)] -> route (code)
         -> auto-post                                   -> post
         -> needs approval -> human_review (interrupt)  -> post | reject
 
+Two sources of ERP data. "local" (the default) matches against the JSON master data in
+data/master. "odoo" adds the gather step: Claude fetches the PO, receipts, existing bills and
+supplier from the local Odoo through the MCP server, and the match runs on exactly that. In
+Odoo mode nothing is written back: "post" means "cleared for payment" in the run log, and a
+person pays the bill in Odoo.
+
 State is kept JSON-serialisable (plain dicts) so a finished or paused run can
-be written straight to a replay file.
+be written straight to a replay file. Not run directly: the recorder, the eval and the
+Streamlit console import it.
 """
 
 from __future__ import annotations
@@ -23,6 +30,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
 from opsmesh.agents.exceptions import ExceptionAnalysis, run_exception_agent
+from opsmesh.agents.gather import Toolbox, describe, run_gather
 from opsmesh.agents.intake import run_intake
 from opsmesh.agents.llm import LLMRefusal
 from opsmesh.agents.router import RouteDecision, load_rules, route_invoice
@@ -36,13 +44,17 @@ from opsmesh.engine.matching import MatchResult, TraceStep, match_invoice
 from opsmesh.engine.models import InvoiceDocument
 from opsmesh.engine.money import aud
 from opsmesh.engine.terms import due_date
+from opsmesh.erp.odoo_master import ToolCall, build_master, evidence_gaps
 
 
 class APState(TypedDict, total=False):
     doc_id: str
     pdf_path: str
     received_date: str
+    source: str  # "local" (JSON master data) or "odoo" (the local Odoo, through MCP)
+    odoo_bill: dict | None  # Odoo mode: the bill this invoice is entered as, {"id", "name"}, if any
     extraction: dict | None
+    evidence: dict | None  # Odoo mode: the agent's tool calls and anything missing
     validation: dict | None
     invoice: dict | None
     match: dict | None
@@ -73,6 +85,36 @@ def use_master(master: MasterData | None) -> None:
     _master_override = master
 
 
+_toolbox: Toolbox | None = None
+
+
+def use_toolbox(toolbox: Toolbox | None) -> None:
+    """The MCP session Odoo-mode runs use (opsmesh.agents.mcp_tools.OdooToolbox, or a test stand-in)."""
+    global _toolbox
+    _toolbox = toolbox
+
+
+def get_toolbox() -> Toolbox:
+    if _toolbox is None:
+        raise RuntimeError("Odoo mode needs an MCP session: open an OdooToolbox and pass it to use_toolbox().")
+    return _toolbox
+
+
+def is_odoo(state: APState) -> bool:
+    return state.get("source") == "odoo"
+
+
+def tool_calls(state: APState) -> list[ToolCall]:
+    return [ToolCall.model_validate(c) for c in (state.get("evidence") or {}).get("calls", [])]
+
+
+def master_for(state: APState) -> MasterData:
+    """The ERP data this run is matched against: the JSON master, or what the agent fetched from Odoo."""
+    if is_odoo(state):
+        return build_master(tool_calls(state), (state.get("odoo_bill") or {}).get("id"))
+    return get_master()
+
+
 def _step(**kw: Any) -> list[dict]:
     return [StepLog(**kw).model_dump(mode="json")]
 
@@ -83,7 +125,9 @@ def _llm_step(node: str, title: str, timer: Timer, summary: str, result, rationa
     reasoning = result.thinking_summary or rationale
     return _step(node=node, title=title, kind="llm", started_at=timer.started_at, duration_ms=timer.ms,
                  summary=summary, reasoning=reasoning, model=result.model,
-                 input_tokens=result.input_tokens, output_tokens=result.output_tokens, cost_usd=result.cost_usd)
+                 input_tokens=result.input_tokens, output_tokens=result.output_tokens,
+                 cache_read_tokens=result.cache_read_tokens, cache_write_tokens=result.cache_write_tokens,
+                 cost_usd=result.cost_usd)
 
 
 def _error_text(e: Exception) -> str:
@@ -140,18 +184,63 @@ def validate_node(state: APState) -> dict:
                            reasoning="ABN checksum, arithmetic cross-checks and per-field confidence, in code.")}
 
 
+def gather_node(state: APState) -> dict:
+    """Odoo mode: Claude fetches the evidence through the MCP tools; code checks nothing is missing."""
+    timer = Timer()
+    title = "Agent fetched the Odoo records"
+    inv = InvoiceDocument.model_validate(state["invoice"])
+    try:
+        result = run_gather(inv, get_toolbox())
+    except Exception as e:
+        err = _error_text(e)
+        return {"evidence": {"calls": [], "gaps": ["fetch anything from Odoo"], "turns": 0, "stop": "error"},
+                "errors": [f"Odoo lookup: {err}"],
+                "steps": _step(node="gather", title=title, kind="llm", started_at=timer.started_at,
+                               duration_ms=timer.ms, summary="Couldn't fetch the Odoo records.", error=err)}
+    gaps = evidence_gaps(inv, result.calls)
+    evidence = {"calls": [c.model_dump(mode="json") for c in result.calls], "gaps": gaps,
+                "turns": result.turns, "stop": result.stop}
+    n = len(result.calls)
+    summary = f"{n} Odoo tool call{'s' if n != 1 else ''} in {result.turns} turn{'s' if result.turns != 1 else ''}."
+    if result.stop == "turn_cap":
+        summary += f" Stopped at the {result.turns}-turn limit."
+    errors = []
+    if gaps:
+        summary += " Missing: " + "; ".join(gaps) + "."
+        errors = ["Odoo lookup incomplete: the agent didn't " + "; ".join(gaps)]
+    trace = [TraceStep(check=c.tool, outcome="pass" if c.ok else ("info" if c.not_found else "fail"), detail=describe(c))
+             for c in result.calls]
+    if gaps:
+        trace.append(TraceStep(check="Evidence", outcome="fail", detail="Not fetched: " + "; ".join(gaps) + "."))
+    else:
+        trace.append(TraceStep(check="Evidence", outcome="pass", detail="Everything the match needs was fetched."))
+    t = result.tokens
+    step = _step(node="gather", title=title, kind="llm", started_at=timer.started_at, duration_ms=timer.ms,
+                 summary=summary, reasoning=result.summary or result.thinking, trace=trace, model=result.model,
+                 input_tokens=t.input_tokens, output_tokens=t.output_tokens, cache_read_tokens=t.cache_read_tokens,
+                 cache_write_tokens=t.cache_write_tokens, cost_usd=result.cost_usd)
+    return {"evidence": evidence, "errors": errors, "steps": step}
+
+
 def match_node(state: APState) -> dict:
     timer = Timer()
     if not state.get("invoice"):
         return {"match": None,
                 "steps": _step(node="match", title="Three-way match", kind="code", started_at=timer.started_at,
                                duration_ms=timer.ms, summary="Skipped: required fields missing, so there is nothing to match.")}
+    if is_odoo(state) and (state.get("evidence") is None or state["evidence"]["gaps"]):
+        return {"match": None,
+                "steps": _step(node="match", title="Three-way match", kind="code", started_at=timer.started_at,
+                               duration_ms=timer.ms, summary="Skipped: the Odoo records are incomplete, so a person "
+                                                             "checks this invoice instead.")}
     inv = InvoiceDocument.model_validate(state["invoice"])
-    result = match_invoice(inv, get_master(), load_tolerances())
+    result = match_invoice(inv, master_for(state), load_tolerances())
+    where = "the supplier, PO, goods receipts and earlier bills fetched from Odoo" if is_odoo(state) else \
+        "vendor master, AP ledger, PO, goods receipts"
     return {"match": result.model_dump(mode="json"),
             "steps": _step(node="match", title="Three-way match", kind="code", started_at=timer.started_at,
                            duration_ms=timer.ms, summary=result.summary, trace=result.trace,
-                           reasoning="Deterministic rules: vendor master, AP ledger, PO, goods receipts and GST, "
+                           reasoning=f"Deterministic rules: {where} and GST, "
                                      "with the tolerances in config/tolerances.yaml.")}
 
 
@@ -160,7 +249,7 @@ def explain_node(state: APState) -> dict:
     match = MatchResult.model_validate(state["match"])
     inv = InvoiceDocument.model_validate(state["invoice"])
     try:
-        result, requests = run_exception_agent(match, inv, get_master())
+        result, requests = run_exception_agent(match, inv, master_for(state))
     except Exception as e:
         err = _error_text(e)
         return {"analysis": None, "errors": [f"Exception agent: {err}"],
@@ -243,7 +332,18 @@ def finalise(state: APState, action: str) -> dict:
     timer = Timer()
     inv = state.get("invoice") or {}
     decision = state.get("decision")
-    if action == "post":
+    if action == "post" and is_odoo(state):
+        vendor = master_for(state).vendor((state.get("match") or {}).get("vendor_id") or "")
+        inv_date = date.fromisoformat(inv["invoice_date"])
+        due = due_date(inv_date, vendor.payment_terms) if vendor else inv_date
+        bill = (state.get("odoo_bill") or {}).get("name")
+        by = "Rules (touchless)" if not decision else decision.get("reviewer") or state["route"]["approver"]
+        outcome = {"status": "cleared", "odoo_bill": bill, "due_date": due.isoformat(), "amount": inv.get("total"),
+                   "approved_by": by, "note": (decision or {}).get("note")}
+        summary = (f"Cleared for payment: {aud(Decimal(inv['total']))} due {due:%-d %b %Y}"
+                   + (f" (Odoo bill {bill})" if bill else "") + ". Nothing was changed in Odoo.")
+        title = "Cleared for payment"
+    elif action == "post":
         vendor = get_master().vendor((state.get("match") or {}).get("vendor_id") or "")
         inv_date = date.fromisoformat(inv["invoice_date"])
         due = due_date(inv_date, vendor.payment_terms) if vendor else inv_date
@@ -265,6 +365,10 @@ def finalise(state: APState, action: str) -> dict:
 
 # --- edges ------------------------------------------------------------------------------
 
+def after_validate(state: APState) -> str:
+    return "gather" if is_odoo(state) and state.get("invoice") else "match"
+
+
 def after_match(state: APState) -> str:
     m = state.get("match")
     return "explain" if m and m.get("exceptions") else "route"
@@ -282,6 +386,7 @@ def build_graph(checkpointer=None):
     g = StateGraph(APState)
     g.add_node("intake", intake_node)
     g.add_node("validate", validate_node)
+    g.add_node("gather", gather_node)
     g.add_node("match", match_node)
     g.add_node("explain", explain_node)
     g.add_node("route", route_node)
@@ -290,7 +395,8 @@ def build_graph(checkpointer=None):
     g.add_node("reject", reject_node)
     g.add_edge(START, "intake")
     g.add_edge("intake", "validate")
-    g.add_edge("validate", "match")
+    g.add_conditional_edges("validate", after_validate, ["gather", "match"])
+    g.add_edge("gather", "match")
     g.add_conditional_edges("match", after_match, ["explain", "route"])
     g.add_edge("explain", "route")
     g.add_conditional_edges("route", after_route, ["post", "human_review"])
@@ -300,11 +406,16 @@ def build_graph(checkpointer=None):
     return g.compile(checkpointer=checkpointer or InMemorySaver())
 
 
-def start_run(graph, doc_id: str, pdf_path: Path, received_date: str | None) -> dict:
-    """Run until the graph finishes or pauses for approval. Returns the state."""
+def start_run(graph, doc_id: str, pdf_path: Path, received_date: str | None, *, source: str = "local",
+              odoo_bill: dict | None = None) -> dict:
+    """Run until the graph finishes or pauses for approval. Returns the state.
+
+    source="odoo" checks the invoice against the local Odoo (needs use_toolbox first). odoo_bill names
+    the Odoo bill this invoice is already entered as, so only bills entered before it count as earlier.
+    """
     config = {"configurable": {"thread_id": doc_id}}
     graph.invoke({"doc_id": doc_id, "pdf_path": str(pdf_path), "received_date": received_date,
-                  "errors": [], "steps": []}, config)
+                  "source": source, "odoo_bill": odoo_bill, "errors": [], "steps": []}, config)
     return graph_state(graph, doc_id)
 
 

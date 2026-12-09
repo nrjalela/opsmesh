@@ -23,7 +23,7 @@ from tests.fake_odoo import FakeOdoo, matches
 
 SETTINGS = OdooSettings("http://odoo.test", "opsmesh", "opsmesh-agent", "not-a-real-password")
 TOOL_NAMES = {"get_purchase_order", "get_receipts", "get_vendor_bill", "get_bills_for_po", "list_open_bills",
-              "create_draft_bill"}
+              "get_supplier", "create_draft_bill"}
 
 
 def client_for(odoo: FakeOdoo) -> OdooClient:
@@ -141,7 +141,7 @@ def test_refused_calls_never_reach_odoo(odoo):
 
 # --- tools ------------------------------------------------------------------------------------------
 
-def test_server_lists_six_tools_with_the_right_hints(odoo):
+def test_server_lists_seven_tools_with_the_right_hints(odoo):
     async def go():
         async with Client(odoo_server.build_server(lambda: client_for(odoo))) as c:
             return (await c.list_tools()).tools
@@ -240,7 +240,24 @@ def test_get_bills_for_po_lists_every_state(odoo):
                     "status": "posted", "status_label": "Posted", "payment_status": "paid",
                     "payment_status_label": "Paid", "currency": "AUD", "amount_untaxed": "1000.00",
                     "amount_tax": "100.00", "amount_total": "1100.00", "amount_due": "0.00",
-                    "created_by": "Administrator", "linked_by": "source document only"}
+                    "created_by": "Administrator", "linked_by": "source document only", "lines": []}
+
+
+def test_get_bills_for_po_shows_each_bills_lines_against_the_po(odoo):
+    bills = {b["bill"]: b for b in ok(odoo, "get_bills_for_po", {"po_ref": "P00011"})["bills"]}
+    assert bills["BILL/26-27/10/0010"]["lines"] == [
+        {"po_line": 1, "product_code": "SHT-BC-1200", "quantity": "2500", "unit_price": "2.95"}]
+    assert bills["RBILL/26-27/11/0001"]["lines"] == [
+        {"po_line": 1, "product_code": "SHT-BC-1200", "quantity": "33.9", "unit_price": "2.95"}]
+    assert bills["BILL/26-27/10/0003"]["lines"] == []  # linked by source document only, no product lines
+
+
+def test_get_bills_for_po_line_on_another_po_has_no_line_number(odoo):
+    # A bill matched to P00011 that also carries a line from P00020: that line isn't on this PO.
+    odoo.records["account.move.line"][205] = dict(odoo.records["account.move.line"][201], move_id=[10, "x"],
+                                                  purchase_line_id=[34, "P00020"], product_id=[14, "PAL"])
+    lines = next(b for b in ok(odoo, "get_bills_for_po", {"po_ref": "P00011"})["bills"] if b["odoo_id"] == 10)["lines"]
+    assert [ln["po_line"] for ln in lines] == [1, None]
 
 
 def test_get_bills_for_po_totals_count_posted_documents_only(odoo):
@@ -284,6 +301,60 @@ def test_get_bills_for_po_is_read_only(odoo):
 def test_get_bills_for_po_errors(odoo):
     assert "PO 'P00099' not found" in error(odoo, "get_bills_for_po", {"po_ref": "P00099"})
     assert "doesn't look right" in error(odoo, "get_bills_for_po", {"po_ref": "P%"})
+
+
+# --- get_supplier (reads res.partner only; no change to the allowlist) ------------------------------
+
+@pytest.mark.parametrize("abn", ["76 367 121 947", "76367121947", " 76367121947 "])
+def test_get_supplier_by_abn(odoo, abn):
+    found = ok(odoo, "get_supplier", {"abn": abn})
+    assert found["query"] == "76 367 121 947"
+    assert found["matches"] == [{
+        "name": "Moorabool Pallets Pty Ltd", "abn": "76 367 121 947", "code": "V1007",
+        "email": "accounts@mooraboolpallets.example", "payment_terms": "Net 30 days",
+        "address": ["14 Mill Rd", "Batesford Victoria (AU) 3213"], "active": True}]
+    assert found["message"] == "1 supplier(s) with ABN 76 367 121 947."
+
+
+def test_get_supplier_unknown_abn_is_an_empty_answer_not_an_error(odoo):
+    found = ok(odoo, "get_supplier", {"abn": "90 551 661 605"})
+    assert found["matches"] == [] and found["message"] == "No supplier in Odoo has ABN 90 551 661 605."
+
+
+def test_get_supplier_by_name(odoo):
+    found = ok(odoo, "get_supplier", {"name": "surf  coast"})
+    assert [m["code"] for m in found["matches"]] == ["V1002"] and found["query"] == "surf coast"
+
+
+def test_get_supplier_shows_archived_suppliers_as_inactive(odoo):
+    found = ok(odoo, "get_supplier", {"abn": "51 824 753 556"})
+    assert found["matches"][0]["active"] is False
+    assert "Archived (not active): Barwon Fasteners Pty Ltd." in found["message"]
+
+
+@pytest.mark.parametrize("args,text", [
+    ({}, "Give the supplier's ABN or name."),
+    ({"abn": "7636712194"}, "doesn't look right"),
+    ({"abn": "ABN 76367121947"}, "doesn't look right"),
+    ({"name": "%"}, "no % or _ wildcards"),
+    ({"name": "Moorabool_Pallets"}, "no % or _ wildcards"),
+    ({"name": "x"}, "2 to 100 characters"),
+])
+def test_get_supplier_refuses_bad_input_before_calling_odoo(odoo, args, text):
+    assert text in error(odoo, "get_supplier", args)
+    assert odoo.calls == []
+
+
+def test_get_supplier_reads_only_res_partner(odoo):
+    ok(odoo, "get_supplier", {"abn": "76367121947"})
+    assert {(model, method) for model, method, *_ in odoo.calls} == {("res.partner", "search_read")}
+    assert odoo.writes() == []
+
+
+def test_agent_policy_still_refuses_supplier_changes():
+    for method in ("write", "create", "unlink"):
+        with pytest.raises(CallNotAllowed):
+            agent_policy("res.partner", method, ([1], {"vat": "11 111 111 111"}), {})
 
 
 def test_list_open_bills_skips_paid_bills_and_credit_notes(odoo):

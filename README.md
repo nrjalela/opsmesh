@@ -238,11 +238,12 @@ The seed refuses to run twice on the same database. To start over, use `down -v`
 
 | Tool | What it gives the agent |
 |---|---|
-| `get_purchase_order(po_ref)` | Supplier, status, totals, and each line: quantity, unit price, received, billed |
+| `get_purchase_order(po_ref)` | Supplier, buyer, status, totals, and each line: quantity, unit price, received, billed |
 | `get_receipts(po_ref)` | Quantity received per PO line, what's still on backorder, and each goods receipt with its date and note |
 | `get_vendor_bill(bill_ref)` | Lines, amounts, payment status and the linked PO. Takes Odoo's bill number or the supplier's invoice number, and returns every match, so a duplicate shows up as two bills |
-| `get_bills_for_po(po_ref)` | Every bill and credit note on a PO, in any state (draft, posted, paid or cancelled), with the supplier's reference, status, amounts and due date. Totals count posted bills only, and warnings flag a reused invoice number or bills above the PO total |
+| `get_bills_for_po(po_ref)` | Every bill and credit note on a PO, in any state (draft, posted, paid or cancelled), with the supplier's reference, status, amounts, due date and lines (PO line, quantity, unit price). Totals count posted bills only, and warnings flag a reused invoice number or bills above the PO total |
 | `list_open_bills(supplier=None)` | Draft and unpaid bills, soonest due first. The supplier can be a name, ABN or code like V1002 |
+| `get_supplier(abn=None, name=None)` | The supplier's record: name, ABN, code, email, payment terms, address, and whether it's archived. An unknown ABN comes back as an empty list, not an error |
 | `create_draft_bill(po_ref, lines, bill_ref, invoice_date)` | A **draft** vendor bill against a confirmed PO, plus warnings if a price is above the PO, a quantity is more than was received, or the invoice number is already on file |
 
 For example, asked about P00020, an agent sees 300 pallets ordered, 280 received and 300 billed, and the receipt note saying 20 were rejected for broken bearers.
@@ -269,26 +270,69 @@ The agent can read, and it can create draft bills. Nothing else.
 
 The offline tests run on a small in-memory Odoo ([tests/fake_odoo.py](tests/fake_odoo.py)) and check that refused calls never reach it. The end-to-end tests start the server the same way Claude Code does, create a draft bill as OpsMesh Agent and check it. They also prove the agent login can't delete a bill, even when it goes to Odoo directly. The admin login then deletes the drafts.
 
+## The invoice agent on Odoo
+
+The same pipeline, checking real Odoo bills. For each supplier invoice PDF, Claude reads the PDF, fetches what it needs from Odoo through the MCP server, and the existing match engine decides. Nothing is written to Odoo: a clean invoice is "cleared for payment" in the run log, and a person pays it in Odoo.
+
+1. **Read the PDF (Claude).** The PDF goes to Claude as a document. Claude fills a strict schema with every field and a confidence score. This is the same intake step as the JSON pipeline.
+2. **Fetch from Odoo (Claude + MCP).** Claude gets the fields it read and six read-only Odoo tools. It decides what to call: the supplier by ABN, other bills with the same invoice number, and for a PO invoice the PO, its receipts and every bill already on it (`get_bills_for_po`, which is how duplicates are caught). `create_draft_bill` is never offered.
+3. **Check nothing is missing (code).** If Claude didn't fetch something the match needs, such as the receipts for a goods PO, the invoice goes to a person. Code doesn't quietly fetch it instead, so the eval measures Claude's tool use honestly.
+4. **Three-way match (code).** [opsmesh/erp/odoo_master.py](opsmesh/erp/odoo_master.py) turns the tool results into the engine's usual records, and the unchanged match engine runs on them: price, quantity received, duplicates, GST.
+5. **Explain and route.** Same as before: Claude writes up any exception in plain English with a recommended action, and the approval rules decide who sees it.
+
+It's one LangGraph graph with one extra node (`gather`), not a second pipeline. Local JSON runs skip that node and behave as before.
+
+**Each run is a pre-payment check of an Odoo bill.** In the seeded Odoo every bill is already entered, so the PDF being checked is itself one of the bills the tools return. The run names its bill, and only bills entered before it count as earlier bills. So the resent invoice (M6, bill 12) is flagged as a duplicate of bill 10, and bill 10 itself is clean. With no bill named, every posted bill counts, so a brand-new invoice works too.
+
+**Costs and caching.** Every Claude call logs input, cache-read, cache-write and output tokens, and its cost in US dollars. Prices live in one table, [config/model_pricing.yaml](config/model_pricing.yaml), checked against [Anthropic's pricing page](https://platform.claude.com/docs/en/about-claude/pricing). The tool definitions and system prompt are cached once and reused for every invoice. Within one invoice, each turn of the tool loop re-reads the earlier turns from the cache.
+
+### Eval
+
+The 27 test invoices are in [data/odoo/fixtures/](data/odoo/fixtures): one supplier PDF per seeded bill (18 clean, 6 planted mismatches, 3 near misses), built from the seed plan in the suppliers' four invoice layouts.
+
+```bash
+.venv/bin/python -m scripts.make_odoo_fixtures         # rebuild the 27 PDFs (identical every time)
+.venv/bin/python -m opsmesh.replay.eval_odoo --dry-run # check Odoo and the fixtures; spends nothing
+.venv/bin/python -m opsmesh.replay.eval_odoo           # 3 runs of all 27; model from OPSMESH_MODEL
+```
+
+- **Correct** means a planted mismatch is flagged with the expected exception type, or a clean bill or near miss isn't flagged at all.
+- **Runs.** Each invoice runs 3 times by default (`--runs N`). It counts as correct only if it's correct on every run. The report shows accuracy per run and on every run.
+- **Pass bar.** No missed mismatch, no flagged near miss, and at least 26 of 27 correct on every run.
+- **Failures** are labelled by stage: reading the PDF (which field was misread), tool use (what wasn't fetched), the model declining, or matching.
+- **Output.** A results table in `data/odoo/eval/<model>.md` (accuracy, cost per invoice, tokens, failures with reasons) and every run in detail in `<model>.json`.
+
+The plan is to start with the cheapest model, Claude Haiku 5.5, and move up only if it fails the bar.
+
+**Offline proof of the code half.** The tests run all 27 fixtures through the real graph, the real MCP client and server, and the real match engine, on an in-memory Odoo built from the seed plan ([tests/seeded_odoo.py](tests/seeded_odoo.py)). Only Claude is scripted. All 9 planted cases come out right. `OPSMESH_ODOO_TESTS=1 .venv/bin/python -m pytest -m odoo` runs the same check against the real local Odoo.
+
+**Known limits.**
+
+- Duplicates are caught on the same PO, or by the same invoice number on any bill. A resent invoice with a new number on a different PO isn't caught.
+- Only posted bills count as earlier bills. A duplicate still sitting in draft isn't flagged.
+- The agent checks the PDF against Odoo's PO, receipts and earlier bills. It doesn't check that the Odoo bill was keyed in the same as the PDF.
+
 ## Project layout
 
 ```
 opsmesh/
   engine/      three-way match, ABN checksum, payment terms (no LLM)
-  agents/      intake + exception agents, router, LangGraph workflow
+  agents/      intake, gather (Odoo tool use) and exception agents, MCP client, router, LangGraph workflow
   data/        synthetic dataset generator and PDF layouts
-  replay/      recording, accuracy scoring, web export
+  replay/      recording, accuracy scoring, web export, the Odoo eval
   live/        GitHub Actions live mode: issue parsing, gate, state branch, comments
-  erp/         Odoo XML-RPC client and the agent call policy (the allowlist)
+  erp/         Odoo XML-RPC client, the agent call policy (the allowlist), Odoo results to engine records
   mcp/         MCP server exposing Odoo to agents
 .mcp.json      registers the Odoo MCP server for Claude Code
-config/        tolerances and approval rules (YAML)
+config/        tolerances, approval rules and model prices (YAML)
 data/          vendor master, POs, receipts, AP ledger, invoices, replays, answer key
 web/           React + TypeScript replay site (GitHub Pages)
 app/, streamlit_app.py   local Streamlit console with live mode
 docker-compose.yml, docker/odoo/   local Odoo 20 + Postgres
 scripts/seed_odoo.py   seeds Odoo with suppliers, POs, receipts and bills (planted cases)
-data/odoo/     seed_manifest.json: the planted cases, as an answer key
-tests/         pytest: engine, schema, offline graph, Streamlit smoke test, Odoo seed plan, MCP server
+scripts/make_odoo_fixtures.py   writes a supplier invoice PDF for every seeded bill
+data/odoo/     seed_manifest.json (the answer key), fixtures/ (27 PDFs), eval/ (results)
+tests/         pytest: engine, schema, offline graph, Streamlit smoke test, Odoo seed plan, MCP server, invoice agent
 ```
 
 **Stack:** Python 3.13, LangGraph, Anthropic SDK (`claude-sonnet-5-5`, structured outputs, adaptive thinking, server-side refusal fallback), Pydantic, MCP Python SDK, Odoo 20 Community, reportlab, Streamlit, React 19 + TypeScript + Vite, Vitest, GitHub Actions.

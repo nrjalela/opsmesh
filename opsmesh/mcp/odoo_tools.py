@@ -1,8 +1,8 @@
 """What the Odoo MCP tools do, kept apart from the MCP wiring so tests can run them on a fake Odoo.
 
-Six operations over the local Odoo (see opsmesh/mcp/odoo_server.py for the server):
-purchase orders, goods receipts, vendor bills, every bill on a PO, open bills, and creating
-a DRAFT vendor bill.
+Seven operations over the local Odoo (see opsmesh/mcp/odoo_server.py for the server):
+purchase orders, goods receipts, vendor bills, every bill on a PO, open bills, a supplier's
+record, and creating a DRAFT vendor bill.
 Every call goes through OdooClient under AGENT_POLICY, so even a bug here can't post,
 confirm, pay or delete anything: those calls are refused before they reach Odoo.
 
@@ -67,6 +67,7 @@ class POLine(BaseModel):
 class PurchaseOrder(BaseModel):
     po: str
     supplier: Supplier
+    buyer: str | None = Field(None, description="The buyer who raised the PO in Odoo")
     supplier_reference: str | None
     order_date: str | None
     status: str
@@ -155,6 +156,14 @@ class BillLookup(BaseModel):
     warning: str | None = None
 
 
+class POBillLine(BaseModel):
+    po_line: int | None = Field(description="Line number on this PO (as get_purchase_order numbers them); "
+                                            "null if the bill line isn't matched to this PO")
+    product_code: str | None
+    quantity: str
+    unit_price: str = Field(description="Ex GST")
+
+
 class POBill(BaseModel):
     bill: str = Field(description="Odoo's number; drafts show '/' until posted")
     odoo_id: int
@@ -174,6 +183,7 @@ class POBill(BaseModel):
     created_by: str | None
     linked_by: str = Field(description="'PO lines' if bill lines are matched to the PO's lines, "
                                        "'source document only' if only the bill's source document names the PO")
+    lines: list[POBillLine] = Field(default_factory=list, description="Product lines, in bill order")
 
 
 class BillsForPO(BaseModel):
@@ -186,6 +196,22 @@ class BillsForPO(BaseModel):
                                                 "Drafts and cancelled bills don't count.")
     net_amount_due: str = Field(description="Still owed on posted bills, less unused posted credit notes")
     warnings: list[str]
+
+
+class SupplierRecord(BaseModel):
+    name: str
+    abn: str | None
+    code: str | None = Field(description="Supplier code in Odoo, e.g. V1001")
+    email: str | None
+    payment_terms: str | None = Field(description="Payment terms on the supplier's bills, e.g. 'Net 30 days'")
+    address: list[str]
+    active: bool = Field(description="False if the supplier is archived in Odoo")
+
+
+class SupplierLookup(BaseModel):
+    query: str
+    matches: list[SupplierRecord] = Field(description="Every supplier that matches; empty if none")
+    message: str
 
 
 class OpenBill(BaseModel):
@@ -291,7 +317,7 @@ class OdooTools:
         ref = clean_ref(po_ref, "PO number")
         rows = self.odoo.search_read("purchase.order", [("name", "=ilike", ref)], [
             "name", "partner_id", "partner_ref", "date_order", "state", "receipt_status", "invoice_status",
-            "currency_id", "amount_untaxed", "amount_tax", "amount_total"], limit=2)
+            "currency_id", "amount_untaxed", "amount_tax", "amount_total", "user_id"], limit=2)
         if not rows:
             raise NotFound(f"PO {ref!r} not found. Odoo PO numbers look like P00012.")
         return rows[0]
@@ -331,7 +357,8 @@ class OdooTools:
                 billed_on="received quantity" if (prod or {}).get("purchase_method") == "receive" else "ordered quantity",
             ))
         return PurchaseOrder(
-            po=po["name"], supplier=self._supplier(po["partner_id"][0]), supplier_reference=po["partner_ref"] or None,
+            po=po["name"], supplier=self._supplier(po["partner_id"][0]), buyer=_name(po.get("user_id")),
+            supplier_reference=po["partner_ref"] or None,
             order_date=po["date_order"] or None, status=po["state"], status_label=PO_STATUS.get(po["state"], po["state"]),
             receipt_status=po["receipt_status"] or None, billing_status=po["invoice_status"] or None,
             currency=_name(po["currency_id"]) or "", amount_untaxed=_money(po["amount_untaxed"]),
@@ -467,6 +494,20 @@ class OdooTools:
             "amount_untaxed", "amount_tax", "amount_total", "amount_residual", "create_uid"],
             order="invoice_date, id") if ids else []
 
+        # Each bill's product lines, with the PO line they're matched to (numbered as get_purchase_order does).
+        line_no = {pid: n for n, pid in enumerate(pol_ids, start=1)}
+        bill_lines = self.odoo.search_read("account.move.line", [
+            ("move_id", "in", ids), ("display_type", "=", "product")], [
+            "move_id", "product_id", "quantity", "price_unit", "purchase_line_id"], order="sequence, id") if ids else []
+        products = self._products({ln["product_id"][0] for ln in bill_lines if ln["product_id"]})
+        lines_by_bill: dict[int, list[POBillLine]] = {}
+        for ln in bill_lines:
+            prod = products.get(ln["product_id"][0], {}) if ln["product_id"] else {}
+            lines_by_bill.setdefault(ln["move_id"][0], []).append(POBillLine(
+                po_line=line_no.get(ln["purchase_line_id"][0]) if ln["purchase_line_id"] else None,
+                product_code=prod.get("default_code") or None, quantity=_num(ln["quantity"]),
+                unit_price=_price(ln["price_unit"])))
+
         bills, net, due = [], D(0), D(0)
         for r in rows:
             sign = -1 if r["move_type"] == "in_refund" else 1
@@ -484,6 +525,7 @@ class OdooTools:
                 amount_tax=_money(r["amount_tax"]), amount_total=_money(r["amount_total"]),
                 amount_due=_money(r["amount_residual"]), created_by=_name(r["create_uid"]),
                 linked_by="PO lines" if r["id"] in via_lines else "source document only",
+                lines=lines_by_bill.get(r["id"], []),
             ))
 
         warnings = []
@@ -502,6 +544,47 @@ class OdooTools:
         return BillsForPO(po=po["name"], supplier=po["partner_id"][1], po_amount_untaxed=_money(po_untaxed),
                           billing_status=po["invoice_status"] or None, bills=bills,
                           posted_net_untaxed=_money(net), net_amount_due=_money(due), warnings=warnings)
+
+    # -- get_supplier --
+
+    SUPPLIER_FIELDS = ["name", "vat", "ref", "email", "street", "street2", "city", "state_id", "zip", "active",
+                       "property_supplier_payment_term_id"]
+
+    def get_supplier(self, abn: str | None = None, name: str | None = None) -> SupplierLookup:
+        """Suppliers by ABN or by name, archived ones included (they come back with active=False)."""
+        base: list = [("supplier_rank", ">", 0), ("active", "in", [True, False])]
+        if abn is not None:
+            digits = re.sub(r"\D", "", abn)
+            if len(digits) != 11 or not re.fullmatch(r"[\d ]+", abn.strip()):
+                raise InputError(f"ABN {abn!r} doesn't look right. An ABN is 11 digits, e.g. 76 367 121 947.")
+            query = format_abn(digits)
+            domain = base + ["|", ("vat", "=", query), ("vat", "=", digits)]
+        elif name is not None:
+            query = " ".join(name.split())
+            if not 2 <= len(query) <= 100 or re.search(r"[%_\\]", query):
+                raise InputError("Supplier name must be 2 to 100 characters, with no % or _ wildcards.")
+            domain = base + [("name", "ilike", query)]
+        else:
+            raise InputError("Give the supplier's ABN or name.")
+        rows = self.odoo.search_read("res.partner", domain, self.SUPPLIER_FIELDS, order="name, id", limit=10)
+        matches = []
+        for r in rows:
+            place = " ".join(x for x in (r["city"] or None, _name(r["state_id"]), r["zip"] or None) if x)
+            matches.append(SupplierRecord(
+                name=r["name"], abn=format_abn(r["vat"]) if r["vat"] else None, code=r["ref"] or None,
+                email=r["email"] or None, payment_terms=_name(r["property_supplier_payment_term_id"]),
+                address=[x for x in (r["street"] or None, r["street2"] or None, place or None) if x],
+                active=bool(r["active"]),
+            ))
+        what = f"ABN {query}" if abn is not None else f"a name like {query!r}"
+        if not matches:
+            message = f"No supplier in Odoo has {what}."
+        else:
+            message = f"{len(matches)} supplier(s) with {what}."
+            archived = [m.name for m in matches if not m.active]
+            if archived:
+                message += f" Archived (not active): {', '.join(archived)}."
+        return SupplierLookup(query=query, matches=matches, message=message)
 
     # -- list_open_bills --
 

@@ -8,8 +8,8 @@ It speaks MCP over stdio and logs to stderr. It logs in to Odoo as the "OpsMesh 
 user (ODOO_AGENT_USER / ODOO_AGENT_PASSWORD in .env, created by scripts/seed_odoo.py),
 so every bill it creates shows "Created by OpsMesh Agent" in Odoo.
 
-Tools: get_purchase_order, get_receipts, get_vendor_bill, get_bills_for_po, list_open_bills
-(read-only), and create_draft_bill, the only tool that writes. Every Odoo call goes through
+Tools: get_purchase_order, get_receipts, get_vendor_bill, get_bills_for_po, list_open_bills,
+get_supplier (read-only), and create_draft_bill, the only tool that writes. Every Odoo call goes through
 AGENT_POLICY (opsmesh/erp/odoo_client.py), which refuses anything that could post,
 confirm, pay or delete, before the request leaves this process.
 """
@@ -30,7 +30,7 @@ from pydantic import Field
 from opsmesh.erp.odoo_client import OdooClient, OdooError, OdooSettings, agent_policy
 from opsmesh.mcp.odoo_tools import (
     MAX_DRAFT_LINES, MAX_OPEN_BILLS, BillLookup, BillsForPO, DraftBillResult, DraftLine, OdooTools, OpenBills,
-    PurchaseOrder, Receipts,
+    PurchaseOrder, Receipts, SupplierLookup,
 )
 
 log = logging.getLogger("opsmesh.mcp.odoo")
@@ -71,13 +71,13 @@ def _run(fn: Callable[..., T], *args, **kwargs) -> T:
 
 
 def build_server(client_factory: Callable[[], OdooClient] = agent_client) -> MCPServer:
-    """The server with its six tools. Tests pass a factory that returns a client on a fake Odoo."""
+    """The server with its seven tools. Tests pass a factory that returns a client on a fake Odoo."""
     tools = OdooTools(client_factory)
     mcp = MCPServer("opsmesh-odoo", title="OpsMesh Odoo", instructions=INSTRUCTIONS)
 
     @mcp.tool(name="get_purchase_order", title="Get purchase order", annotations=READ_ONLY)
     def get_purchase_order(po_ref: PoRef) -> PurchaseOrder:
-        """A purchase order with its supplier, status, totals and lines (quantity, unit price, received, billed)."""
+        """A purchase order with its supplier, buyer, status, totals and lines (quantity, unit price, received, billed)."""
         return _run(tools.get_purchase_order, po_ref)
 
     @mcp.tool(name="get_receipts", title="Get goods receipts", annotations=READ_ONLY)
@@ -103,8 +103,9 @@ def build_server(client_factory: Callable[[], OdooClient] = agent_client) -> MCP
     def get_bills_for_po(po_ref: PoRef) -> BillsForPO:
         """Every vendor bill and credit note linked to a PO, in any state: draft, posted, paid or cancelled.
 
-        Each has the supplier's reference, status, payment status, amounts and due date. Totals count posted
-        documents only. Warnings flag a supplier invoice number used twice, or posted bills above the PO total.
+        Each has the supplier's reference, status, payment status, amounts, due date and lines (PO line,
+        quantity, unit price). Totals count posted documents only. Warnings flag a supplier invoice number
+        used twice, or posted bills above the PO total.
         """
         return _run(tools.get_bills_for_po, po_ref)
 
@@ -119,6 +120,18 @@ def build_server(client_factory: Callable[[], OdooClient] = agent_client) -> MCP
         Sorted by due date. total_open counts every match, even past the limit.
         """
         return _run(tools.list_open_bills, supplier, limit)
+
+    @mcp.tool(name="get_supplier", title="Get supplier record", annotations=READ_ONLY)
+    def get_supplier(
+        abn: Annotated[str | None, Field(description="The supplier's ABN, 11 digits, spaces allowed")] = None,
+        name: Annotated[str | None, Field(description="Part of the supplier's name, used only if no ABN is given")] = None,
+    ) -> SupplierLookup:
+        """The supplier's record in Odoo: name, ABN, supplier code, email, payment terms, address, active or archived.
+
+        Look up by ABN first. An empty result means no supplier in Odoo has that ABN; then a name search shows
+        whether a supplier with a similar name exists (a possible impersonation or a new supplier).
+        """
+        return _run(tools.get_supplier, abn, name)
 
     @mcp.tool(name="create_draft_bill", title="Create draft vendor bill", annotations=DRAFT_ONLY)
     def create_draft_bill(

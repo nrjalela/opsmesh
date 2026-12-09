@@ -32,7 +32,8 @@ class MasterData:
 
     def __post_init__(self) -> None:
         self._by_abn = {normalise_abn(v.abn): v for v in self.vendors}
-        self._by_po = {po.po_number: po for po in self.purchase_orders}
+        # Keyed by the digits, so "4500012003", "PO 4500012003" and Odoo's "P00020" all find their PO.
+        self._by_po = {re.sub(r"\D", "", po.po_number): po for po in self.purchase_orders}
 
     # --- loading -----------------------------------------------------------
     @classmethod

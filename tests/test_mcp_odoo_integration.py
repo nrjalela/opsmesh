@@ -9,6 +9,8 @@ Skipped by default (CI has no Odoo). To run it:
 It creates draft bills as the OpsMesh Agent user, checks them, then deletes them with the
 admin login so the database is left as it was. It also proves the agent login itself can't
 delete a bill, even when called directly instead of through the MCP server's allowlist.
+Last, it runs all 27 invoice fixtures through the invoice agent against the real Odoo, with
+Claude scripted (no API key, no cost), to prove the real data gives the answer-key verdicts.
 """
 
 from __future__ import annotations
@@ -46,7 +48,7 @@ def test_mcp_server_against_local_odoo():
         async with Client(_server_params(), read_timeout_seconds=60) as c:
             names = {t.name for t in (await c.list_tools()).tools}
             assert names == {"get_purchase_order", "get_receipts", "get_vendor_bill", "get_bills_for_po",
-                             "list_open_bills", "create_draft_bill"}
+                             "list_open_bills", "get_supplier", "create_draft_bill"}
 
             async def ok(tool: str, args: dict) -> dict:
                 result = await c.call_tool(tool, args)
@@ -113,3 +115,29 @@ def test_agent_user_cannot_delete_a_bill():
     finally:
         admin.call("account.move", "unlink", [bill])  # cleanup is always the admin's job
     assert admin.call("account.move", "search_count", [("ref", "=", ref)]) == 0
+
+
+def test_invoice_agent_code_half_against_local_odoo(monkeypatch):
+    """Every fixture through the real graph, real stdio MCP server and real Odoo; only Claude is scripted."""
+    import opsmesh.agents.gather as gather_mod
+    import opsmesh.agents.graph as graph_mod
+    from opsmesh.agents.mcp_tools import OdooToolbox
+    from opsmesh.replay import eval_odoo
+    from scripts.make_odoo_fixtures import FIXTURE_DIR, load_index
+    from tests.fakes import FakeClaude, diligent_agent, extraction_from_truth, fake_exception_agent, fake_result
+
+    fixtures = load_index()
+    by_pdf = {str(FIXTURE_DIR / f["file"]): f["invoice"] for f in fixtures}
+    monkeypatch.setattr(graph_mod, "run_intake",
+                        lambda path, received=None: fake_result(extraction_from_truth(by_pdf[str(path)])))
+    monkeypatch.setattr(graph_mod, "run_exception_agent", fake_exception_agent)
+    monkeypatch.setattr(gather_mod, "tool_turn", FakeClaude(diligent_agent))
+    with OdooToolbox() as toolbox:
+        assert eval_odoo.preflight(fixtures, toolbox) == []
+        graph_mod.use_toolbox(toolbox)
+        try:
+            results = eval_odoo.run_eval(fixtures, runs=1, workers=4)
+        finally:
+            graph_mod.use_toolbox(None)
+    wrong = [(r["doc_id"], r["expected"], r["got"], r["reasons"]) for r in results[0] if not r["exact"]]
+    assert wrong == []

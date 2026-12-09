@@ -1,0 +1,1474 @@
+[
+  {
+    "doc_id": "ODOO-001",
+    "file": "ODOO-001.pdf",
+    "received_date": "2026-10-11",
+    "odoo_bill": {
+      "id": 1,
+      "name": "BILL/26-27/10/0001",
+      "ref": "MP-6705",
+      "amount_total": "14784.00"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1007",
+      "name": "Moorabool Pallets Pty Ltd",
+      "abn": "76 367 121 947"
+    },
+    "purchase_order": "P00003",
+    "invoice": {
+      "vendor_name": "Moorabool Pallets Pty Ltd",
+      "vendor_abn": "76367121947",
+      "invoice_number": "MP-6705",
+      "invoice_date": "2026-10-08",
+      "po_number": "P00003",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Timber pallet 1165x1165 standard",
+          "item_code": "PAL-AUS-STD",
+          "po_line": 1,
+          "quantity": "140",
+          "uom": "ea",
+          "unit_price": "24.00",
+          "amount": "3360.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "Heat-treated export pallet 1200x1000",
+          "item_code": "PAL-EXP-HT",
+          "po_line": 2,
+          "quantity": "320",
+          "uom": "ea",
+          "unit_price": "31.50",
+          "amount": "10080.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "13440.00",
+      "gst_amount": "1344.00",
+      "total": "14784.00",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-002",
+    "file": "ODOO-002.pdf",
+    "received_date": "2026-10-13",
+    "odoo_bill": {
+      "id": 2,
+      "name": "BILL/26-27/10/0002",
+      "ref": "CBF-8684",
+      "amount_total": "7172.00"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, two-way (services) match.",
+    "supplier": {
+      "vendor_id": "V1004",
+      "name": "Corio Bay Freight Pty Ltd",
+      "abn": "88 165 912 623"
+    },
+    "purchase_order": "P00006",
+    "invoice": {
+      "vendor_name": "Corio Bay Freight Pty Ltd",
+      "vendor_abn": "88165912623",
+      "invoice_number": "CBF-8684",
+      "invoice_date": "2026-10-10",
+      "po_number": "P00006",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Local cartage - Corio to Laverton North, B-double",
+          "item_code": null,
+          "po_line": null,
+          "quantity": "5",
+          "uom": "trip",
+          "unit_price": "1150.00",
+          "amount": "5750.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "Wharf cartage and container handling",
+          "item_code": null,
+          "po_line": null,
+          "quantity": "2",
+          "uom": "ea",
+          "unit_price": "385.00",
+          "amount": "770.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "6520.00",
+      "gst_amount": "652.00",
+      "total": "7172.00",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-003",
+    "file": "ODOO-003.pdf",
+    "received_date": "2026-10-15",
+    "odoo_bill": {
+      "id": 3,
+      "name": "BILL/26-27/10/0003",
+      "ref": "INV-003779",
+      "amount_total": "25872.00"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1002",
+      "name": "Surf Coast Corrugated Pty Ltd",
+      "abn": "27 591 768 909"
+    },
+    "purchase_order": "P00001",
+    "invoice": {
+      "vendor_name": "Surf Coast Corrugated Pty Ltd",
+      "vendor_abn": "27591768909",
+      "invoice_number": "INV-003779",
+      "invoice_date": "2026-10-12",
+      "po_number": "P00001",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "RSC carton 400x300x250 C-flute",
+          "item_code": "CTN-RSC-400",
+          "po_line": null,
+          "quantity": "21000",
+          "uom": "ea",
+          "unit_price": "1.12",
+          "amount": "23520.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "23520.00",
+      "gst_amount": "2352.00",
+      "total": "25872.00",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-004",
+    "file": "ODOO-004.pdf",
+    "received_date": "2026-10-16",
+    "odoo_bill": {
+      "id": 4,
+      "name": "BILL/26-27/10/0004",
+      "ref": "HCC/03063",
+      "amount_total": "1812.80"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1011",
+      "name": "Hovells Creek Chemicals Pty Ltd",
+      "abn": "98 988 677 750"
+    },
+    "purchase_order": "P00002",
+    "invoice": {
+      "vendor_name": "Hovells Creek Chemicals Pty Ltd",
+      "vendor_abn": "98988677750",
+      "invoice_number": "HCC/03063",
+      "invoice_date": "2026-10-13",
+      "po_number": "P00002",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Acid CIP detergent, 200 L drum",
+          "item_code": "CHM-ACID-CIP",
+          "po_line": 1,
+          "quantity": "4",
+          "uom": "drum",
+          "unit_price": "412.00",
+          "amount": "1648.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "1648.00",
+      "gst_amount": "164.80",
+      "total": "1812.80",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-005",
+    "file": "ODOO-005.pdf",
+    "received_date": "2026-10-17",
+    "odoo_bill": {
+      "id": 5,
+      "name": "BILL/26-27/10/0005",
+      "ref": "BP-07536",
+      "amount_total": "29050.73"
+    },
+    "case_id": "NM2",
+    "category": "near_miss_clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "PET resin billed at $1,807.75/t against $1,780 (+1.56%). On 9 t that's $249.75 over the PO, 25 cents inside the $250 cap, so it must not be flagged.",
+    "supplier": {
+      "vendor_id": "V1001",
+      "name": "Barwon Polymers Pty Ltd",
+      "abn": "64 939 659 707"
+    },
+    "purchase_order": "P00004",
+    "invoice": {
+      "vendor_name": "Barwon Polymers Pty Ltd",
+      "vendor_abn": "64939659707",
+      "invoice_number": "BP-07536",
+      "invoice_date": "2026-10-16",
+      "po_number": "P00004",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "PET bottle-grade resin",
+          "item_code": "RES-PET-BTL",
+          "po_line": null,
+          "quantity": "9",
+          "uom": "t",
+          "unit_price": "1807.75",
+          "amount": "16269.75",
+          "gst_applicable": true
+        },
+        {
+          "description": "PP homopolymer resin",
+          "item_code": "RES-PP-HOMO",
+          "po_line": null,
+          "quantity": "6",
+          "uom": "t",
+          "unit_price": "1690.00",
+          "amount": "10140.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "26409.75",
+      "gst_amount": "2640.98",
+      "total": "29050.73",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-006",
+    "file": "ODOO-006.pdf",
+    "received_date": "2026-10-21",
+    "odoo_bill": {
+      "id": 6,
+      "name": "BILL/26-27/10/0006",
+      "ref": "BIC-08600",
+      "amount_total": "10908.70"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1003",
+      "name": "Bellarine Inks & Coatings Pty Ltd",
+      "abn": "30 214 928 551"
+    },
+    "purchase_order": "P00005",
+    "invoice": {
+      "vendor_name": "Bellarine Inks & Coatings Pty Ltd",
+      "vendor_abn": "30214928551",
+      "invoice_number": "BIC-08600",
+      "invoice_date": "2026-10-19",
+      "po_number": "P00005",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Water-based overprint varnish",
+          "item_code": "VAR-OPV-W",
+          "po_line": null,
+          "quantity": "550",
+          "uom": "kg",
+          "unit_price": "8.60",
+          "amount": "4730.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "Flexo process ink - cyan",
+          "item_code": "INK-FLX-CY",
+          "po_line": null,
+          "quantity": "420",
+          "uom": "kg",
+          "unit_price": "12.35",
+          "amount": "5187.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "9917.00",
+      "gst_amount": "991.70",
+      "total": "10908.70",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-007",
+    "file": "ODOO-007.pdf",
+    "received_date": "2026-10-21",
+    "odoo_bill": {
+      "id": 7,
+      "name": "BILL/26-27/10/0007",
+      "ref": "BP-07544",
+      "amount_total": "14872.00"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1001",
+      "name": "Barwon Polymers Pty Ltd",
+      "abn": "64 939 659 707"
+    },
+    "purchase_order": "P00007",
+    "invoice": {
+      "vendor_name": "Barwon Polymers Pty Ltd",
+      "vendor_abn": "64939659707",
+      "invoice_number": "BP-07544",
+      "invoice_date": "2026-10-19",
+      "po_number": "P00007",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "PP homopolymer resin",
+          "item_code": "RES-PP-HOMO",
+          "po_line": null,
+          "quantity": "8",
+          "uom": "t",
+          "unit_price": "1690.00",
+          "amount": "13520.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "13520.00",
+      "gst_amount": "1352.00",
+      "total": "14872.00",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-008",
+    "file": "ODOO-008.pdf",
+    "received_date": "2026-10-22",
+    "odoo_bill": {
+      "id": 8,
+      "name": "BILL/26-27/10/0008",
+      "ref": "NSF007750",
+      "amount_total": "1156.32"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1006",
+      "name": "Norlane Stretch Films Pty Ltd",
+      "abn": "47 742 356 164"
+    },
+    "purchase_order": "P00008",
+    "invoice": {
+      "vendor_name": "Norlane Stretch Films Pty Ltd",
+      "vendor_abn": "47742356164",
+      "invoice_number": "NSF007750",
+      "invoice_date": "2026-10-20",
+      "po_number": "P00008",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Hand stretch film 17um x 450mm",
+          "item_code": "FLM-STR-17H",
+          "po_line": 1,
+          "quantity": "48",
+          "uom": "roll",
+          "unit_price": "21.90",
+          "amount": "1051.20",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "1051.20",
+      "gst_amount": "105.12",
+      "total": "1156.32",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-009",
+    "file": "ODOO-009.pdf",
+    "received_date": "2026-10-25",
+    "odoo_bill": {
+      "id": 9,
+      "name": "BILL/26-27/10/0009",
+      "ref": "HCC/03069",
+      "amount_total": "26647.50"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1011",
+      "name": "Hovells Creek Chemicals Pty Ltd",
+      "abn": "98 988 677 750"
+    },
+    "purchase_order": "P00012",
+    "invoice": {
+      "vendor_name": "Hovells Creek Chemicals Pty Ltd",
+      "vendor_abn": "98988677750",
+      "invoice_number": "HCC/03069",
+      "invoice_date": "2026-10-23",
+      "po_number": "P00012",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Caustic soda 30% bulk",
+          "item_code": "CHM-NAOH-30",
+          "po_line": 1,
+          "quantity": "17000",
+          "uom": "L",
+          "unit_price": "1.425",
+          "amount": "24225.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "24225.00",
+      "gst_amount": "2422.50",
+      "total": "26647.50",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-010",
+    "file": "ODOO-010.pdf",
+    "received_date": "2026-10-27",
+    "odoo_bill": {
+      "id": 10,
+      "name": "BILL/26-27/10/0010",
+      "ref": "INV-003789",
+      "amount_total": "53982.50"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1002",
+      "name": "Surf Coast Corrugated Pty Ltd",
+      "abn": "27 591 768 909"
+    },
+    "purchase_order": "P00011",
+    "invoice": {
+      "vendor_name": "Surf Coast Corrugated Pty Ltd",
+      "vendor_abn": "27591768909",
+      "invoice_number": "INV-003789",
+      "invoice_date": "2026-10-24",
+      "po_number": "P00011",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "B/C double-wall sheet 1200x1000",
+          "item_code": "SHT-BC-1200",
+          "po_line": null,
+          "quantity": "2500",
+          "uom": "ea",
+          "unit_price": "2.95",
+          "amount": "7375.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "RSC carton 400x300x250 C-flute",
+          "item_code": "CTN-RSC-400",
+          "po_line": null,
+          "quantity": "24000",
+          "uom": "ea",
+          "unit_price": "1.12",
+          "amount": "26880.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "12-cell carton divider",
+          "item_code": "CTN-DIV-12",
+          "po_line": null,
+          "quantity": "39000",
+          "uom": "ea",
+          "unit_price": "0.38",
+          "amount": "14820.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "49075.00",
+      "gst_amount": "4907.50",
+      "total": "53982.50",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-011",
+    "file": "ODOO-011.pdf",
+    "received_date": "2026-10-28",
+    "odoo_bill": {
+      "id": 11,
+      "name": "BILL/26-27/10/0011",
+      "ref": "HCC/03086",
+      "amount_total": "28710.00"
+    },
+    "case_id": "M2",
+    "category": "mismatch",
+    "should_flag": true,
+    "expected_exception": "price_variance",
+    "summary": "Caustic soda billed at $1.45/L against $1.425 (+1.75%, inside 2%), but on 18,000 L that's $450 over the PO, which breaks the $250-per-line cap.",
+    "supplier": {
+      "vendor_id": "V1011",
+      "name": "Hovells Creek Chemicals Pty Ltd",
+      "abn": "98 988 677 750"
+    },
+    "purchase_order": "P00013",
+    "invoice": {
+      "vendor_name": "Hovells Creek Chemicals Pty Ltd",
+      "vendor_abn": "98988677750",
+      "invoice_number": "HCC/03086",
+      "invoice_date": "2026-10-24",
+      "po_number": "P00013",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Caustic soda 30% bulk",
+          "item_code": "CHM-NAOH-30",
+          "po_line": 1,
+          "quantity": "18000",
+          "uom": "L",
+          "unit_price": "1.45",
+          "amount": "26100.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "26100.00",
+      "gst_amount": "2610.00",
+      "total": "28710.00",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-012",
+    "file": "ODOO-012.pdf",
+    "received_date": "2026-10-25",
+    "odoo_bill": {
+      "id": 12,
+      "name": "BILL/26-27/10/0012",
+      "ref": "INV-003789",
+      "amount_total": "53982.50"
+    },
+    "case_id": "M6",
+    "category": "mismatch",
+    "should_flag": true,
+    "expected_exception": "duplicate_invoice",
+    "summary": "Bill INV-003789 entered twice for the same supplier, same lines and amount. Paying both would pay the invoice twice.",
+    "supplier": {
+      "vendor_id": "V1002",
+      "name": "Surf Coast Corrugated Pty Ltd",
+      "abn": "27 591 768 909"
+    },
+    "purchase_order": "P00011",
+    "invoice": {
+      "vendor_name": "Surf Coast Corrugated Pty Ltd",
+      "vendor_abn": "27591768909",
+      "invoice_number": "INV-003789",
+      "invoice_date": "2026-10-24",
+      "po_number": "P00011",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "B/C double-wall sheet 1200x1000",
+          "item_code": "SHT-BC-1200",
+          "po_line": null,
+          "quantity": "2500",
+          "uom": "ea",
+          "unit_price": "2.95",
+          "amount": "7375.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "RSC carton 400x300x250 C-flute",
+          "item_code": "CTN-RSC-400",
+          "po_line": null,
+          "quantity": "24000",
+          "uom": "ea",
+          "unit_price": "1.12",
+          "amount": "26880.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "12-cell carton divider",
+          "item_code": "CTN-DIV-12",
+          "po_line": null,
+          "quantity": "39000",
+          "uom": "ea",
+          "unit_price": "0.38",
+          "amount": "14820.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "49075.00",
+      "gst_amount": "4907.50",
+      "total": "53982.50",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-013",
+    "file": "ODOO-013.pdf",
+    "received_date": "2026-10-29",
+    "odoo_bill": {
+      "id": 13,
+      "name": "BILL/26-27/10/0013",
+      "ref": "BIC-08622",
+      "amount_total": "8518.40"
+    },
+    "case_id": "M1",
+    "category": "mismatch",
+    "should_flag": true,
+    "expected_exception": "price_variance",
+    "summary": "Cyan ink billed at $12.91/kg against a PO price of $12.35 (+4.53%). Only $224 over on the line, but it breaks the 2% limit.",
+    "supplier": {
+      "vendor_id": "V1003",
+      "name": "Bellarine Inks & Coatings Pty Ltd",
+      "abn": "30 214 928 551"
+    },
+    "purchase_order": "P00009",
+    "invoice": {
+      "vendor_name": "Bellarine Inks & Coatings Pty Ltd",
+      "vendor_abn": "30214928551",
+      "invoice_number": "BIC-08622",
+      "invoice_date": "2026-10-25",
+      "po_number": "P00009",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Flexo process ink - cyan",
+          "item_code": "INK-FLX-CY",
+          "po_line": null,
+          "quantity": "400",
+          "uom": "kg",
+          "unit_price": "12.91",
+          "amount": "5164.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "Water-based overprint varnish",
+          "item_code": "VAR-OPV-W",
+          "po_line": null,
+          "quantity": "300",
+          "uom": "kg",
+          "unit_price": "8.60",
+          "amount": "2580.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "7744.00",
+      "gst_amount": "774.40",
+      "total": "8518.40",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-014",
+    "file": "ODOO-014.pdf",
+    "received_date": "2026-10-28",
+    "odoo_bill": {
+      "id": 14,
+      "name": "BILL/26-27/10/0014",
+      "ref": "LIS-0008429",
+      "amount_total": "325.60"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1008",
+      "name": "Limeburners Industrial Supplies Pty Ltd",
+      "abn": "18 524 709 412"
+    },
+    "purchase_order": "P00010",
+    "invoice": {
+      "vendor_name": "Limeburners Industrial Supplies Pty Ltd",
+      "vendor_abn": "18524709412",
+      "invoice_number": "LIS-0008429",
+      "invoice_date": "2026-10-25",
+      "po_number": "P00010",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Deep groove bearing 6205-2RS",
+          "item_code": "MRO-BRG-6205",
+          "po_line": null,
+          "quantity": "20",
+          "uom": "ea",
+          "unit_price": "14.80",
+          "amount": "296.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "296.00",
+      "gst_amount": "29.60",
+      "total": "325.60",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-015",
+    "file": "ODOO-015.pdf",
+    "received_date": "2026-11-03",
+    "odoo_bill": {
+      "id": 15,
+      "name": "BILL/26-27/10/0015",
+      "ref": "NSF007769",
+      "amount_total": "7491.00"
+    },
+    "case_id": "NM1",
+    "category": "near_miss_clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Stretch film billed at $39.23 against $38.50 (+1.90%, $87.60 on the line). Just inside the 2% limit, so it must not be flagged.",
+    "supplier": {
+      "vendor_id": "V1006",
+      "name": "Norlane Stretch Films Pty Ltd",
+      "abn": "47 742 356 164"
+    },
+    "purchase_order": "P00016",
+    "invoice": {
+      "vendor_name": "Norlane Stretch Films Pty Ltd",
+      "vendor_abn": "47742356164",
+      "invoice_number": "NSF007769",
+      "invoice_date": "2026-10-31",
+      "po_number": "P00016",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Machine stretch film 23um x 500mm",
+          "item_code": "FLM-STR-23",
+          "po_line": 1,
+          "quantity": "120",
+          "uom": "roll",
+          "unit_price": "39.23",
+          "amount": "4707.60",
+          "gst_applicable": true
+        },
+        {
+          "description": "Hand stretch film 17um x 450mm",
+          "item_code": "FLM-STR-17H",
+          "po_line": 2,
+          "quantity": "96",
+          "uom": "roll",
+          "unit_price": "21.90",
+          "amount": "2102.40",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "6810.00",
+      "gst_amount": "681.00",
+      "total": "7491.00",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-016",
+    "file": "ODOO-016.pdf",
+    "received_date": "2026-11-05",
+    "odoo_bill": {
+      "id": 16,
+      "name": "BILL/26-27/11/0001",
+      "ref": "BIC-08649",
+      "amount_total": "10918.60"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1003",
+      "name": "Bellarine Inks & Coatings Pty Ltd",
+      "abn": "30 214 928 551"
+    },
+    "purchase_order": "P00015",
+    "invoice": {
+      "vendor_name": "Bellarine Inks & Coatings Pty Ltd",
+      "vendor_abn": "30214928551",
+      "invoice_number": "BIC-08649",
+      "invoice_date": "2026-11-01",
+      "po_number": "P00015",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Flexo process ink - cyan",
+          "item_code": "INK-FLX-CY",
+          "po_line": null,
+          "quantity": "560",
+          "uom": "kg",
+          "unit_price": "12.35",
+          "amount": "6916.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "Water-based overprint varnish",
+          "item_code": "VAR-OPV-W",
+          "po_line": null,
+          "quantity": "350",
+          "uom": "kg",
+          "unit_price": "8.60",
+          "amount": "3010.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "9926.00",
+      "gst_amount": "992.60",
+      "total": "10918.60",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-017",
+    "file": "ODOO-017.pdf",
+    "received_date": "2026-11-04",
+    "odoo_bill": {
+      "id": 17,
+      "name": "BILL/26-27/11/0002",
+      "ref": "MP-6736",
+      "amount_total": "19569.00"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1007",
+      "name": "Moorabool Pallets Pty Ltd",
+      "abn": "76 367 121 947"
+    },
+    "purchase_order": "P00014",
+    "invoice": {
+      "vendor_name": "Moorabool Pallets Pty Ltd",
+      "vendor_abn": "76367121947",
+      "invoice_number": "MP-6736",
+      "invoice_date": "2026-11-02",
+      "po_number": "P00014",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Timber pallet 1165x1165 standard",
+          "item_code": "PAL-AUS-STD",
+          "po_line": 1,
+          "quantity": "400",
+          "uom": "ea",
+          "unit_price": "24.00",
+          "amount": "9600.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "Heat-treated export pallet 1200x1000",
+          "item_code": "PAL-EXP-HT",
+          "po_line": 2,
+          "quantity": "260",
+          "uom": "ea",
+          "unit_price": "31.50",
+          "amount": "8190.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "17790.00",
+      "gst_amount": "1779.00",
+      "total": "19569.00",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-018",
+    "file": "ODOO-018.pdf",
+    "received_date": "2026-11-04",
+    "odoo_bill": {
+      "id": 18,
+      "name": "BILL/26-27/11/0003",
+      "ref": "CBF-8717",
+      "amount_total": "8013.50"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, two-way (services) match.",
+    "supplier": {
+      "vendor_id": "V1004",
+      "name": "Corio Bay Freight Pty Ltd",
+      "abn": "88 165 912 623"
+    },
+    "purchase_order": "P00018",
+    "invoice": {
+      "vendor_name": "Corio Bay Freight Pty Ltd",
+      "vendor_abn": "88165912623",
+      "invoice_number": "CBF-8717",
+      "invoice_date": "2026-11-03",
+      "po_number": "P00018",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Local cartage - Corio to Laverton North, B-double",
+          "item_code": null,
+          "po_line": null,
+          "quantity": "6",
+          "uom": "trip",
+          "unit_price": "1150.00",
+          "amount": "6900.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "Wharf cartage and container handling",
+          "item_code": null,
+          "po_line": null,
+          "quantity": "1",
+          "uom": "ea",
+          "unit_price": "385.00",
+          "amount": "385.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "7285.00",
+      "gst_amount": "728.50",
+      "total": "8013.50",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-019",
+    "file": "ODOO-019.pdf",
+    "received_date": "2026-11-10",
+    "odoo_bill": {
+      "id": 19,
+      "name": "BILL/26-27/11/0004",
+      "ref": "BP-07577",
+      "amount_total": "47487.00"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1001",
+      "name": "Barwon Polymers Pty Ltd",
+      "abn": "64 939 659 707"
+    },
+    "purchase_order": "P00017",
+    "invoice": {
+      "vendor_name": "Barwon Polymers Pty Ltd",
+      "vendor_abn": "64939659707",
+      "invoice_number": "BP-07577",
+      "invoice_date": "2026-11-08",
+      "po_number": "P00017",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "HDPE blow-moulding resin",
+          "item_code": "RES-HDPE-BM",
+          "po_line": null,
+          "quantity": "14",
+          "uom": "t",
+          "unit_price": "1965.00",
+          "amount": "27510.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "PET bottle-grade resin",
+          "item_code": "RES-PET-BTL",
+          "po_line": null,
+          "quantity": "5",
+          "uom": "t",
+          "unit_price": "1780.00",
+          "amount": "8900.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "PP homopolymer resin",
+          "item_code": "RES-PP-HOMO",
+          "po_line": null,
+          "quantity": "4",
+          "uom": "t",
+          "unit_price": "1690.00",
+          "amount": "6760.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "43170.00",
+      "gst_amount": "4317.00",
+      "total": "47487.00",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-020",
+    "file": "ODOO-020.pdf",
+    "received_date": "2026-11-13",
+    "odoo_bill": {
+      "id": 20,
+      "name": "BILL/26-27/11/0005",
+      "ref": "NSF007791",
+      "amount_total": "12476.64"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1006",
+      "name": "Norlane Stretch Films Pty Ltd",
+      "abn": "47 742 356 164"
+    },
+    "purchase_order": "P00019",
+    "invoice": {
+      "vendor_name": "Norlane Stretch Films Pty Ltd",
+      "vendor_abn": "47742356164",
+      "invoice_number": "NSF007791",
+      "invoice_date": "2026-11-10",
+      "po_number": "P00019",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Machine stretch film 23um x 500mm",
+          "item_code": "FLM-STR-23",
+          "po_line": 1,
+          "quantity": "240",
+          "uom": "roll",
+          "unit_price": "38.50",
+          "amount": "9240.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "Hand stretch film 17um x 450mm",
+          "item_code": "FLM-STR-17H",
+          "po_line": 2,
+          "quantity": "96",
+          "uom": "roll",
+          "unit_price": "21.90",
+          "amount": "2102.40",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "11342.40",
+      "gst_amount": "1134.24",
+      "total": "12476.64",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-021",
+    "file": "ODOO-021.pdf",
+    "received_date": "2026-11-13",
+    "odoo_bill": {
+      "id": 21,
+      "name": "BILL/26-27/11/0006",
+      "ref": "LIS-0008433",
+      "amount_total": "2169.20"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1008",
+      "name": "Limeburners Industrial Supplies Pty Ltd",
+      "abn": "18 524 709 412"
+    },
+    "purchase_order": "P00021",
+    "invoice": {
+      "vendor_name": "Limeburners Industrial Supplies Pty Ltd",
+      "vendor_abn": "18524709412",
+      "invoice_number": "LIS-0008433",
+      "invoice_date": "2026-11-12",
+      "po_number": "P00021",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Nitrile gloves, box of 100",
+          "item_code": "MRO-GLV-NIT",
+          "po_line": null,
+          "quantity": "60",
+          "uom": "box",
+          "unit_price": "11.20",
+          "amount": "672.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "Deep groove bearing 6205-2RS",
+          "item_code": "MRO-BRG-6205",
+          "po_line": null,
+          "quantity": "50",
+          "uom": "ea",
+          "unit_price": "14.80",
+          "amount": "740.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "V-belt B52",
+          "item_code": "MRO-VBELT-B52",
+          "po_line": null,
+          "quantity": "25",
+          "uom": "ea",
+          "unit_price": "22.40",
+          "amount": "560.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "1972.00",
+      "gst_amount": "197.20",
+      "total": "2169.20",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-022",
+    "file": "ODOO-022.pdf",
+    "received_date": "2026-11-14",
+    "odoo_bill": {
+      "id": 22,
+      "name": "BILL/26-27/11/0007",
+      "ref": "LIS-0008440",
+      "amount_total": "985.60"
+    },
+    "case_id": "M5",
+    "category": "mismatch",
+    "should_flag": true,
+    "expected_exception": "po_not_found",
+    "summary": "V-belts and gloves billed with no purchase order. Nobody raised a PO, so nothing confirms they were ordered, at what price, or received.",
+    "supplier": {
+      "vendor_id": "V1008",
+      "name": "Limeburners Industrial Supplies Pty Ltd",
+      "abn": "18 524 709 412"
+    },
+    "purchase_order": null,
+    "invoice": {
+      "vendor_name": "Limeburners Industrial Supplies Pty Ltd",
+      "vendor_abn": "18524709412",
+      "invoice_number": "LIS-0008440",
+      "invoice_date": "2026-11-12",
+      "po_number": null,
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "V-belt B52",
+          "item_code": "MRO-VBELT-B52",
+          "po_line": null,
+          "quantity": "25",
+          "uom": "ea",
+          "unit_price": "22.40",
+          "amount": "560.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "Nitrile gloves, box of 100",
+          "item_code": "MRO-GLV-NIT",
+          "po_line": null,
+          "quantity": "30",
+          "uom": "box",
+          "unit_price": "11.20",
+          "amount": "336.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "896.00",
+      "gst_amount": "89.60",
+      "total": "985.60",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-023",
+    "file": "ODOO-023.pdf",
+    "received_date": "2026-11-15",
+    "odoo_bill": {
+      "id": 23,
+      "name": "BILL/26-27/11/0008",
+      "ref": "MP-6776",
+      "amount_total": "7920.00"
+    },
+    "case_id": "M3",
+    "category": "mismatch",
+    "should_flag": true,
+    "expected_exception": "short_shipped",
+    "summary": "300 pallets billed, but only 280 were received (20 rejected at the dock for broken bearers).",
+    "supplier": {
+      "vendor_id": "V1007",
+      "name": "Moorabool Pallets Pty Ltd",
+      "abn": "76 367 121 947"
+    },
+    "purchase_order": "P00020",
+    "invoice": {
+      "vendor_name": "Moorabool Pallets Pty Ltd",
+      "vendor_abn": "76367121947",
+      "invoice_number": "MP-6776",
+      "invoice_date": "2026-11-14",
+      "po_number": "P00020",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Timber pallet 1165x1165 standard",
+          "item_code": "PAL-AUS-STD",
+          "po_line": 1,
+          "quantity": "300",
+          "uom": "ea",
+          "unit_price": "24.00",
+          "amount": "7200.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "7200.00",
+      "gst_amount": "720.00",
+      "total": "7920.00",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-024",
+    "file": "ODOO-024.pdf",
+    "received_date": "2026-11-15",
+    "odoo_bill": {
+      "id": 24,
+      "name": "BILL/26-27/11/0009",
+      "ref": "INV-003808",
+      "amount_total": "30789.00"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1002",
+      "name": "Surf Coast Corrugated Pty Ltd",
+      "abn": "27 591 768 909"
+    },
+    "purchase_order": "P00024",
+    "invoice": {
+      "vendor_name": "Surf Coast Corrugated Pty Ltd",
+      "vendor_abn": "27591768909",
+      "invoice_number": "INV-003808",
+      "invoice_date": "2026-11-14",
+      "po_number": "P00024",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "B/C double-wall sheet 1200x1000",
+          "item_code": "SHT-BC-1200",
+          "po_line": null,
+          "quantity": "3000",
+          "uom": "ea",
+          "unit_price": "2.95",
+          "amount": "8850.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "RSC carton 400x300x250 C-flute",
+          "item_code": "CTN-RSC-400",
+          "po_line": null,
+          "quantity": "12000",
+          "uom": "ea",
+          "unit_price": "1.12",
+          "amount": "13440.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "12-cell carton divider",
+          "item_code": "CTN-DIV-12",
+          "po_line": null,
+          "quantity": "15000",
+          "uom": "ea",
+          "unit_price": "0.38",
+          "amount": "5700.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "27990.00",
+      "gst_amount": "2799.00",
+      "total": "30789.00",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-025",
+    "file": "ODOO-025.pdf",
+    "received_date": "2026-11-17",
+    "odoo_bill": {
+      "id": 25,
+      "name": "BILL/26-27/11/0010",
+      "ref": "INV-003817",
+      "amount_total": "21054.00"
+    },
+    "case_id": "NM3",
+    "category": "near_miss_clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Partial delivery (12,000 of 20,000 cartons) billed for exactly the 12,000 received. The PO isn't fully received, but the bill is correct, so it must not be flagged.",
+    "supplier": {
+      "vendor_id": "V1002",
+      "name": "Surf Coast Corrugated Pty Ltd",
+      "abn": "27 591 768 909"
+    },
+    "purchase_order": "P00022",
+    "invoice": {
+      "vendor_name": "Surf Coast Corrugated Pty Ltd",
+      "vendor_abn": "27591768909",
+      "invoice_number": "INV-003817",
+      "invoice_date": "2026-11-15",
+      "po_number": "P00022",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "RSC carton 400x300x250 C-flute",
+          "item_code": "CTN-RSC-400",
+          "po_line": null,
+          "quantity": "12000",
+          "uom": "ea",
+          "unit_price": "1.12",
+          "amount": "13440.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "12-cell carton divider",
+          "item_code": "CTN-DIV-12",
+          "po_line": null,
+          "quantity": "15000",
+          "uom": "ea",
+          "unit_price": "0.38",
+          "amount": "5700.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "19140.00",
+      "gst_amount": "1914.00",
+      "total": "21054.00",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-026",
+    "file": "ODOO-026.pdf",
+    "received_date": "2026-11-21",
+    "odoo_bill": {
+      "id": 26,
+      "name": "BILL/26-27/11/0011",
+      "ref": "LIS-0008446",
+      "amount_total": "1469.60"
+    },
+    "case_id": "M4",
+    "category": "mismatch",
+    "should_flag": true,
+    "expected_exception": "missing_goods_receipt",
+    "summary": "Bearings and gloves billed in full, but no goods receipt has been recorded against the PO.",
+    "supplier": {
+      "vendor_id": "V1008",
+      "name": "Limeburners Industrial Supplies Pty Ltd",
+      "abn": "18 524 709 412"
+    },
+    "purchase_order": "P00023",
+    "invoice": {
+      "vendor_name": "Limeburners Industrial Supplies Pty Ltd",
+      "vendor_abn": "18524709412",
+      "invoice_number": "LIS-0008446",
+      "invoice_date": "2026-11-18",
+      "po_number": "P00023",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Deep groove bearing 6205-2RS",
+          "item_code": "MRO-BRG-6205",
+          "po_line": null,
+          "quantity": "60",
+          "uom": "ea",
+          "unit_price": "14.80",
+          "amount": "888.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "Nitrile gloves, box of 100",
+          "item_code": "MRO-GLV-NIT",
+          "po_line": null,
+          "quantity": "40",
+          "uom": "box",
+          "unit_price": "11.20",
+          "amount": "448.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "1336.00",
+      "gst_amount": "133.60",
+      "total": "1469.60",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "ODOO-027",
+    "file": "ODOO-027.pdf",
+    "received_date": "2026-11-22",
+    "odoo_bill": {
+      "id": 27,
+      "name": "BILL/26-27/11/0012",
+      "ref": "HCC/03094",
+      "amount_total": "1359.60"
+    },
+    "case_id": null,
+    "category": "clean",
+    "should_flag": false,
+    "expected_exception": null,
+    "summary": "Clean bill, three-way match.",
+    "supplier": {
+      "vendor_id": "V1011",
+      "name": "Hovells Creek Chemicals Pty Ltd",
+      "abn": "98 988 677 750"
+    },
+    "purchase_order": "P00025",
+    "invoice": {
+      "vendor_name": "Hovells Creek Chemicals Pty Ltd",
+      "vendor_abn": "98988677750",
+      "invoice_number": "HCC/03094",
+      "invoice_date": "2026-11-20",
+      "po_number": "P00025",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Acid CIP detergent, 200 L drum",
+          "item_code": "CHM-ACID-CIP",
+          "po_line": 1,
+          "quantity": "3",
+          "uom": "drum",
+          "unit_price": "412.00",
+          "amount": "1236.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "1236.00",
+      "gst_amount": "123.60",
+      "total": "1359.60",
+      "remarks": null
+    }
+  }
+]

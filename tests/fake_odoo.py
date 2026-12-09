@@ -75,9 +75,16 @@ def _seed() -> dict[str, dict[int, dict]]:
     gst = [1]
     return {
         "res.partner": {
-            1: {"name": "Moorabool Pallets Pty Ltd", "vat": "76367121947", "ref": "V1007", "supplier_rank": 1},
-            2: {"name": "Surf Coast Corrugated Pty Ltd", "vat": "27591768909", "ref": "V1002", "supplier_rank": 1},
-            3: {"name": "Corio Bay Freight Pty Ltd", "vat": "88165912623", "ref": "V1004", "supplier_rank": 1},
+            1: {"name": "Moorabool Pallets Pty Ltd", "vat": "76367121947", "ref": "V1007", "supplier_rank": 1,
+                "active": True, "email": "accounts@mooraboolpallets.example", "street": "14 Mill Rd",
+                "city": "Batesford", "state_id": [7, "Victoria (AU)"], "zip": "3213",
+                "property_supplier_payment_term_id": [3, "Net 30 days"]},
+            2: {"name": "Surf Coast Corrugated Pty Ltd", "vat": "27591768909", "ref": "V1002", "supplier_rank": 1,
+                "active": True},
+            3: {"name": "Corio Bay Freight Pty Ltd", "vat": "88165912623", "ref": "V1004", "supplier_rank": 1,
+                "active": True},
+            4: {"name": "Barwon Fasteners Pty Ltd", "vat": "51824753556", "ref": "V1099", "supplier_rank": 1,
+                "active": False},  # archived
         },
         "product.product": {
             14: {"name": "Timber pallet 1165x1165 standard", "default_code": "PAL-AUS-STD", "type": "consu",
@@ -236,6 +243,8 @@ class FakeOdoo:
             table = odoo.records[model]
             if method in ("search", "search_read", "search_count"):
                 rows = [dict(r, id=i) for i, r in sorted(table.items()) if matches(dict(r, id=i), args[0])]
+                if not any(isinstance(t, (list, tuple)) and t[0] == "active" for t in args[0]):
+                    rows = [r for r in rows if r.get("active", True) is not False]  # Odoo hides archived records
                 for key in reversed([k.strip().split()[0] for k in kwargs.get("order", "").split(",") if k.strip()]):
                     rows.sort(key=lambda r: (r.get(key) is False, r.get(key) or 0))
                 if method == "search_count":

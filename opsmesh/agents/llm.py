@@ -1,4 +1,8 @@
-"""Thin wrapper over the Anthropic SDK: one structured call, timed and costed."""
+"""Thin wrapper over the Anthropic SDK: structured calls and tool-use turns, timed and costed.
+
+Prices come from config/model_pricing.yaml (checked against Anthropic's pricing page).
+Not run directly; the agents and the eval import it.
+"""
 
 from __future__ import annotations
 
@@ -11,19 +15,15 @@ import anthropic
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
-from opsmesh.config import ROOT
+from opsmesh.config import ROOT, ModelPrice, load_pricing
 
 load_dotenv(ROOT / ".env")
 
 DEFAULT_MODEL = "claude-sonnet-5-5"
-# USD per million tokens (input, output). Cache reads are 10% of input.
-PRICING = {
-    "claude-sonnet-5-5": (2.00, 10.00),
-    "claude-sonnet-5": (2.00, 10.00),
-    "claude-opus-5-5": (4.00, 20.00),
-    "claude-haiku-4-5": (1.00, 5.00),
-}
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+# Haiku has no server-side fallback: with fallbacks="default" a decline stays declined, and a
+# list of fallback models is a 400. So the parameter is only sent to other models.
+NO_FALLBACK_PREFIXES = ("claude-haiku-",)
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -34,6 +34,14 @@ def model_name() -> str:
 
 def api_key_available() -> bool:
     return bool(os.getenv("ANTHROPIC_API_KEY"))
+
+
+def supports_fallback(model: str) -> bool:
+    return not model.startswith(NO_FALLBACK_PREFIXES)
+
+
+def price_for(model: str) -> ModelPrice | None:
+    return load_pricing().models.get(model)
 
 
 class LLMRefusal(RuntimeError):
@@ -51,18 +59,42 @@ class LLMResult(Generic[T]):
     duration_ms: int
     thinking_summary: str
     request_id: str | None
+    cache_write_tokens: int = 0
 
 
-def _cost(model: str, usage) -> float:
-    rate_in, rate_out = PRICING.get(model, PRICING[DEFAULT_MODEL])
-    cached = getattr(usage, "cache_read_input_tokens", 0) or 0
-    written = getattr(usage, "cache_creation_input_tokens", 0) or 0
-    return (
-        usage.input_tokens * rate_in
-        + cached * rate_in * 0.10
-        + written * rate_in * 1.25
-        + usage.output_tokens * rate_out
-    ) / 1_000_000
+@dataclass
+class TokenUsage:
+    """Token counts for one call or a sum of calls. input_tokens excludes cached tokens, as the API reports it."""
+
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+
+    @classmethod
+    def of(cls, usage) -> "TokenUsage":
+        return cls(input_tokens=usage.input_tokens or 0, output_tokens=usage.output_tokens or 0,
+                   cache_read_tokens=getattr(usage, "cache_read_input_tokens", 0) or 0,
+                   cache_write_tokens=getattr(usage, "cache_creation_input_tokens", 0) or 0)
+
+    def __add__(self, other: "TokenUsage") -> "TokenUsage":
+        return TokenUsage(self.input_tokens + other.input_tokens, self.output_tokens + other.output_tokens,
+                          self.cache_read_tokens + other.cache_read_tokens,
+                          self.cache_write_tokens + other.cache_write_tokens)
+
+
+def cost_usd(model: str, tokens: TokenUsage) -> float:
+    """What the tokens cost on `model`, from config/model_pricing.yaml. 0.0 for a model not in the table."""
+    p = price_for(model)
+    if p is None:
+        return 0.0
+    total = (tokens.input_tokens * p.input + tokens.output_tokens * p.output
+             + tokens.cache_read_tokens * p.cache_read + tokens.cache_write_tokens * p.cache_write)
+    return round(float(total / 1_000_000), 8)
+
+
+def _fallback_kwargs(model: str) -> dict:
+    return {"betas": [FALLBACK_BETA], "fallbacks": "default"} if supports_fallback(model) else {}
 
 
 _client: anthropic.Anthropic | None = None
@@ -81,7 +113,7 @@ def structured_call(*, system: str, content: list[dict], output_format: type[T],
 
     - Adaptive thinking with summarised display, so the step log can show *why*.
     - Server-side fallback ("default") so a rare classifier decline is retried
-      on another model rather than failing the invoice.
+      on another model rather than failing the invoice (not on Haiku, which has none).
     - The system prompt is marked cacheable; it's identical across the batch.
     """
     model = model_name()
@@ -94,8 +126,7 @@ def structured_call(*, system: str, content: list[dict], output_format: type[T],
         thinking={"type": "adaptive", "display": "summarized"},
         output_config={"effort": effort},
         output_format=output_format,
-        betas=[FALLBACK_BETA],
-        fallbacks="default",
+        **_fallback_kwargs(model),
     )
     duration_ms = int((time.perf_counter() - started) * 1000)
 
@@ -110,14 +141,40 @@ def structured_call(*, system: str, content: list[dict], output_format: type[T],
 
     thinking = "\n".join(b.thinking for b in resp.content if b.type == "thinking" and b.thinking).strip()
     served_by = resp.model or model
+    tokens = TokenUsage.of(resp.usage)
     return LLMResult(
         output=parsed,
         model=served_by,
-        input_tokens=resp.usage.input_tokens,
-        output_tokens=resp.usage.output_tokens,
-        cache_read_tokens=getattr(resp.usage, "cache_read_input_tokens", 0) or 0,
-        cost_usd=round(_cost(served_by, resp.usage), 6),
+        input_tokens=tokens.input_tokens,
+        output_tokens=tokens.output_tokens,
+        cache_read_tokens=tokens.cache_read_tokens,
+        cost_usd=cost_usd(served_by if price_for(served_by) else model, tokens),
         duration_ms=duration_ms,
         thinking_summary=thinking,
         request_id=getattr(resp, "_request_id", None),
+        cache_write_tokens=tokens.cache_write_tokens,
+    )
+
+
+def tool_turn(*, system: str, tools: list[dict], messages: list[dict], effort: str = "low",
+              max_tokens: int = 8000):
+    """One Messages API turn in a tool-use loop. Returns the SDK response unchanged.
+
+    Caching: an explicit breakpoint on the system prompt caches the tool definitions and the
+    system prompt, which are byte-identical for every invoice in a batch. The top-level
+    cache_control caches the growing conversation within one invoice's loop, so each turn
+    re-reads the previous turns from cache. Neither edits an earlier message, which keeps
+    the conversation append-only as preserved thinking requires.
+    """
+    model = model_name()
+    return client().beta.messages.create(
+        model=model,
+        max_tokens=max_tokens,
+        system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+        tools=tools,
+        messages=messages,
+        thinking={"type": "adaptive", "display": "summarized"},
+        output_config={"effort": effort},
+        cache_control={"type": "ephemeral"},
+        **_fallback_kwargs(model),
     )

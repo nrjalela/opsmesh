@@ -54,6 +54,21 @@ class Company(BaseModel):
     ap_email: str
 
 
+class ModelPrice(BaseModel):
+    """USD per million tokens."""
+
+    input: Decimal
+    output: Decimal
+    cache_write: Decimal  # 5-minute cache entry
+    cache_read: Decimal
+
+
+class Pricing(BaseModel):
+    checked: str
+    source: str
+    models: dict[str, ModelPrice]
+
+
 def _load_yaml(name: str) -> dict:
     with open(CONFIG_DIR / name) as f:
         return yaml.safe_load(f)
@@ -67,3 +82,11 @@ def load_tolerances() -> Tolerances:
 @lru_cache
 def load_company() -> Company:
     return Company.model_validate(_load_yaml("company.yaml"))
+
+
+@lru_cache
+def load_pricing() -> Pricing:
+    """config/model_pricing.yaml: the one place model prices live."""
+    data = _load_yaml("model_pricing.yaml")
+    data["checked"] = str(data["checked"])  # YAML reads a bare date as a date
+    return Pricing.model_validate(data)
