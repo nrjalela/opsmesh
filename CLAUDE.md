@@ -63,7 +63,7 @@ docker compose up -d                             # local Odoo 20 Community + Pos
 .venv/bin/python -m opsmesh.mcp.odoo_server     # the MCP server (stdio); Claude Code starts it from .mcp.json
 OPSMESH_ODOO_TESTS=1 .venv/bin/python -m pytest -m odoo  # end-to-end MCP + invoice-agent tests against the local Odoo
 .venv/bin/python -m scripts.make_odoo_fixtures  # rebuild data/odoo/fixtures (seeded, byte-identical)
-.venv/bin/python -m opsmesh.replay.eval_odoo --dry-run   # check Odoo + fixtures, no spend
+.venv/bin/python -m opsmesh.replay.eval_odoo --dry-run   # check Odoo, fixtures and API key, no spend
 .venv/bin/python -m opsmesh.replay.eval_odoo [--runs 3] [--model M]  # paid eval; ask the user before running
 docker compose down -v                           # wipe Odoo completely (the seed refuses to run twice)
 ```

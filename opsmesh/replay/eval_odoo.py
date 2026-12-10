@@ -1,6 +1,6 @@
 """Run the invoice agent on every Odoo fixture and score its verdicts against the seed manifest.
 
-    .venv/bin/python -m opsmesh.replay.eval_odoo --dry-run       # check Odoo and the fixtures; spends nothing
+    .venv/bin/python -m opsmesh.replay.eval_odoo --dry-run       # check Odoo, the fixtures and the key; spends nothing
     .venv/bin/python -m opsmesh.replay.eval_odoo                 # 3 runs of all 27 invoices
     .venv/bin/python -m opsmesh.replay.eval_odoo --runs 1 --only ODOO-013 ODOO-023
     .venv/bin/python -m opsmesh.replay.eval_odoo --model claude-sonnet-5-5
@@ -8,7 +8,9 @@
 Costs money: each invoice is two to four Claude calls (read the PDF, gather from Odoo, explain any
 exception). Needs ANTHROPIC_API_KEY, the local Odoo running and seeded (docker compose up -d;
 python -m scripts.seed_odoo), and the fixtures (python -m scripts.make_odoo_fixtures). The model
-comes from OPSMESH_MODEL in .env unless --model is given.
+comes from OPSMESH_MODEL in .env unless --model is given (for that run only; .env is not changed).
+Before any run, a free model lookup checks the API key and model ID, so a bad key stops the eval
+instead of failing every invoice.
 
 Each run checks the PDF as a pre-payment audit of the Odoo bill it was entered as. A verdict is
 correct when a planted mismatch is flagged with the expected exception type, or a clean bill or
@@ -30,7 +32,7 @@ from datetime import date
 from pathlib import Path
 
 from opsmesh.agents import graph as graph_mod
-from opsmesh.agents.llm import api_key_available, model_name, price_for
+from opsmesh.agents.llm import access_problem, api_key_available, model_name, price_for
 from opsmesh.config import DATA_DIR, load_pricing
 from opsmesh.engine.matching import EXCEPTION_LABELS, ExceptionType
 from opsmesh.replay.accuracy import score_invoice
@@ -305,6 +307,9 @@ def main(argv: list[str] | None = None) -> int:
             return 2
     if not args.dry_run and not api_key_available():
         print("ANTHROPIC_API_KEY isn't set (see .env.example).")
+        return 2
+    if api_key_available() and (problem := access_problem(model)):  # free; stops a bad key before any run
+        print(problem)
         return 2
 
     with OdooToolbox() as toolbox:

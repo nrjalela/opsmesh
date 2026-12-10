@@ -461,3 +461,54 @@ def test_report_lists_failures_with_their_reasons():
     assert "## Result: FAIL" in text
     assert re.search(r"ODOO-023 \(M3\), run 1: tool use: didn't fetch the goods receipts for P00020; "
                      r"stopped at the 8-turn limit\.", text)
+
+
+# --- the free access check before a paid run -------------------------------------------------------------
+
+def _api_error(cls, status: int):
+    import httpx
+    return cls("refused", response=httpx.Response(status, request=httpx.Request("GET", "https://api.test")), body=None)
+
+
+@pytest.mark.parametrize("error,status,says", [
+    (llm_mod.anthropic.AuthenticationError, 401, "rejected ANTHROPIC_API_KEY"),
+    (llm_mod.anthropic.PermissionDeniedError, 403, "isn't allowed to use claude-haiku-5-5"),
+    (llm_mod.anthropic.NotFoundError, 404, "no model called claude-haiku-5-5"),
+    (llm_mod.anthropic.InternalServerError, 500, "answered 500"),
+])
+def test_access_problem_explains_a_refused_model_lookup(monkeypatch, error, status, says):
+    class Models:
+        def retrieve(self, model):
+            raise _api_error(error, status)
+
+    class Client:
+        models = Models()
+
+        def with_options(self, **kw):
+            return self
+
+    monkeypatch.setattr(llm_mod, "client", lambda: Client())
+    assert says in llm_mod.access_problem("claude-haiku-5-5")
+
+
+def test_access_problem_is_none_when_the_lookup_works(monkeypatch):
+    class Client:
+        def with_options(self, **kw):
+            return self
+
+        class models:
+            @staticmethod
+            def retrieve(model):
+                return {"id": model}
+
+    monkeypatch.setattr(llm_mod, "client", lambda: Client())
+    assert llm_mod.access_problem("claude-haiku-5-5") is None
+
+
+def test_eval_stops_before_any_run_when_the_key_is_refused(monkeypatch, capsys):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-real-key")
+    monkeypatch.setenv("OPSMESH_MODEL", "claude-sonnet-5-5")  # main() sets it from --model; restored after the test
+    monkeypatch.setattr(eval_odoo, "access_problem", lambda model: "The Claude API rejected ANTHROPIC_API_KEY.")
+    monkeypatch.setattr(eval_odoo, "run_eval", lambda *a, **kw: pytest.fail("ran without a working key"))
+    assert eval_odoo.main(["--model", "claude-haiku-5-5", "--only", "ODOO-023"]) == 2
+    assert "rejected ANTHROPIC_API_KEY" in capsys.readouterr().out

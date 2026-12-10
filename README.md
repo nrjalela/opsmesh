@@ -292,7 +292,7 @@ The 27 test invoices are in [data/odoo/fixtures/](data/odoo/fixtures): one suppl
 
 ```bash
 .venv/bin/python -m scripts.make_odoo_fixtures         # rebuild the 27 PDFs (identical every time)
-.venv/bin/python -m opsmesh.replay.eval_odoo --dry-run # check Odoo and the fixtures; spends nothing
+.venv/bin/python -m opsmesh.replay.eval_odoo --dry-run # check Odoo, the fixtures and the API key; spends nothing
 .venv/bin/python -m opsmesh.replay.eval_odoo           # 3 runs of all 27; model from OPSMESH_MODEL
 ```
 

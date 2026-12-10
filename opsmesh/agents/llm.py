@@ -107,6 +107,27 @@ def client() -> anthropic.Anthropic:
     return _client
 
 
+def access_problem(model: str) -> str | None:
+    """Free check (a model lookup, no tokens) that the API key works and the model ID exists.
+
+    Returns a plain-English problem, or None if Claude is reachable with this key and model.
+    """
+    try:
+        client().with_options(max_retries=1, timeout=30.0).models.retrieve(model)
+    except anthropic.AuthenticationError:
+        return ("The Claude API rejected ANTHROPIC_API_KEY (401 invalid x-api-key). "
+                "Create a new key in the Claude Console and put it in .env.")
+    except anthropic.PermissionDeniedError:
+        return f"This API key isn't allowed to use {model} (403)."
+    except anthropic.NotFoundError:
+        return f"The Claude API has no model called {model}. Check the model ID."
+    except anthropic.APIConnectionError:
+        return "Couldn't reach the Claude API. Check the internet connection."
+    except anthropic.APIStatusError as e:
+        return f"The Claude API answered {e.status_code} to a model lookup for {model}."
+    return None
+
+
 def structured_call(*, system: str, content: list[dict], output_format: type[T], effort: str = "medium",
                     max_tokens: int = 16000) -> LLMResult[T]:
     """One Messages API call whose reply is parsed and validated into `output_format`.
