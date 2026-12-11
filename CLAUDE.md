@@ -95,6 +95,17 @@ Secrets go in `.env` (copy `.env.example`): `ANTHROPIC_API_KEY`, `OPSMESH_MODEL`
 - **Dependencies are pinned exactly** (`pkg==x.y.z`); add new ones to the right requirements file.
 - **Writing.** README and docs are plain English for recruiters and AP people: short sentences, concrete numbers, no hype.
 
+## Week 6 backlog
+
+Not started. Plan it with the user before building.
+
+- **Bank account check.** Compare the account number printed on the invoice, in code, with the supplier's bank accounts on file in Odoo. Any difference holds the invoice for a person. Today `_check_vendor` in `opsmesh/engine/matching.py` only looks for a printed notice, which leaves these gaps:
+  - **Known suppliers aren't checked.** The notice is only looked for when the supplier is unknown or blocked. A real, active supplier's invoice with a "bank details have changed" notice raises no exception and can auto-post.
+  - **Wording.** The notice has to contain "bank" or "account details". "Our new payment details" is missed even when Claude reads it perfectly.
+  - **No notice.** A different account number printed without a message isn't noticed at all.
+  - **Reading.** The notice was missed on 1 of the 6 paid runs of H2. The eval now saves the extraction, so the next miss can be diagnosed.
+  - **What it needs:** synthetic bank accounts in `seed_odoo`, account numbers printed on the fixture PDFs, a BSB and account field in the extraction schema, and read access to `res.partner.bank` in `agent_policy` (a deliberate widening, with tests for the allowed and refused cases). It also needs its own exception type with a routing rule, and tests for all four gaps. New fixtures or schema fields mean a new paid eval: ask first.
+
 ## Working with the user
 
 - Show a plan and get an explicit OK before building anything non-trivial.
