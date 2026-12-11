@@ -318,8 +318,33 @@ Every invoice and every run is in [data/odoo/eval/claude-haiku-5-5.md](data/odoo
 **What this score doesn't show.**
 
 - **Explanations aren't scored.** The eval checks the verdict, not what Claude writes about a mismatch. If the explanation step failed, the invoice would still count as correct, and the report wouldn't say so.
-- **The lookups follow a recipe.** The prompt tells Claude which records to fetch. The score shows it follows those steps reliably, not that it works them out itself.
+- **The lookups follow a recipe.** The prompt tells Claude which records to fetch. The score shows it follows those steps reliably, not that it works them out itself. The experiment below tests that.
 - **The PDFs are easy.** They're clean, computer-generated files in four layouts. Scans and phone photos would be harder.
+
+### Experiment: does Claude need the recipe?
+
+A second prompt, "goal", takes the steps out. It only says what a pre-payment check must decide (is this a supplier we know, has it been billed already, did we order it at this price, did we receive it) and lists the tools. Claude works out what to fetch. The code check stays: if a record the match needs is missing, the invoice goes to a person and counts as a failure.
+
+| Haiku 5.5, 27 invoices, 3 runs each | Recipe | Goal |
+|---|---|---|
+| Correct on every run | 27 of 27 | 27 of 27 |
+| Correct per run | 27, 27, 27 | 27, 27, 27 |
+| Tool calls per invoice | 4.89 | 4.93 |
+| Claude turns per invoice | 2.84 | 2.00 |
+| API cost per invoice | $0.0016 | $0.0016 |
+| Runs that fetched too little, of 81 | 0 | 0 |
+| Runs with an extra lookup, of 81 | 0 | 3 |
+
+On these invoices Claude didn't need the recipe. It fetched the same records without being told, in one round instead of two. The only difference was the invoice with no PO (M5): on all three runs it also listed the supplier's open bills, which did no harm. Every run is in [claude-haiku-5-5-prompt-variants.md](data/odoo/eval/claude-haiku-5-5-prompt-variants.md).
+
+The recipe is still the default, for two reasons:
+
+- **The hard cases aren't in the test set.** No test invoice comes from an unknown supplier or quotes a PO that isn't in Odoo. That's where the recipe adds the most, such as searching by name to spot a lookalike supplier.
+- **The tools give hints too.** Both prompts use the same tool descriptions, and some give advice, such as "Look up by ABN first". So the goal prompt isn't free of guidance.
+
+```bash
+.venv/bin/python -m opsmesh.replay.eval_odoo --prompt-variant goal
+```
 
 **Offline proof of the code half.** The tests run all 27 fixtures through the real graph, the real MCP client and server, and the real match engine, on an in-memory Odoo built from the seed plan ([tests/seeded_odoo.py](tests/seeded_odoo.py)). Only Claude is scripted. All 9 planted cases come out right. `OPSMESH_ODOO_TESTS=1 .venv/bin/python -m pytest -m odoo` runs the same check against the real local Odoo.
 

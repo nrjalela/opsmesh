@@ -38,7 +38,8 @@ scripts/          utilities run as modules: check_model, seed_odoo (XML-RPC seed
                   make_odoo_fixtures (a supplier invoice PDF per seeded bill)
 docker-compose.yml, docker/odoo/   local Odoo 20 Community (pinned image) + Postgres 17
 data/odoo/        seed_manifest.json (planted mismatches and near misses, the answer key), fixtures/ (27 PDFs +
-                  index.json), eval/ (<model>.md results table and <model>.json detail)
+                  index.json), eval/ (<model>.md results table and <model>.json detail; <model>-goal.* for the
+                  goal prompt; <model>-prompt-variants.md compares the two)
 tests/            pytest; builders.py and fakes.py (incl. FakeClaude for tool-use turns) let the whole graph run offline;
                   fake_odoo.py is a tiny in-memory Odoo; seeded_odoo.py fills it with the full seed plan
 web/              React replay site
@@ -64,7 +65,7 @@ docker compose up -d                             # local Odoo 20 Community + Pos
 OPSMESH_ODOO_TESTS=1 .venv/bin/python -m pytest -m odoo  # end-to-end MCP + invoice-agent tests against the local Odoo
 .venv/bin/python -m scripts.make_odoo_fixtures  # rebuild data/odoo/fixtures (seeded, byte-identical)
 .venv/bin/python -m opsmesh.replay.eval_odoo --dry-run   # check Odoo, fixtures and API key, no spend
-.venv/bin/python -m opsmesh.replay.eval_odoo [--runs 3] [--model M]  # paid eval; ask the user before running
+.venv/bin/python -m opsmesh.replay.eval_odoo [--runs 3] [--model M] [--prompt-variant recipe|goal]  # paid eval; ask the user before running
 docker compose down -v                           # wipe Odoo completely (the seed refuses to run twice)
 ```
 
@@ -84,6 +85,7 @@ Secrets go in `.env` (copy `.env.example`): `ANTHROPIC_API_KEY`, `OPSMESH_MODEL`
 - **Tests run offline.** CI has no API key: use `tests/fakes.py` stand-ins for Claude calls, and `tests/builders.py` for records. Cover both sides of every tolerance.
 - **Odoo.** Talk to it over XML-RPC with the stdlib through `opsmesh.erp.odoo_client.OdooClient`. Keep pure planning separate from Odoo calls so tests run without Docker. Odoo image tags are pinned to exact builds; XML-RPC is deprecated upstream (removal planned for Odoo 22).
 - **The invoice agent only reads Odoo.** In Odoo mode (`start_run(..., source="odoo")`) Claude is offered the MCP tools the server marks read-only, never `create_draft_bill`; "post" means "cleared for payment" in the run log, with no Odoo write. Code (`evidence_gaps`) decides whether enough was fetched; a gap sends the invoice to a person rather than backfilling the fetch. Each fixture run names its Odoo bill, and only bills with a lower Odoo id count as earlier bills.
+- **Gather prompts.** `gather.PROMPTS` has "recipe" (default, names the records to fetch) and "goal" (what the check must decide, no steps). A test pins the recipe text by hash because the committed results belong to it: change the prompt and the eval has to be run again.
 - **Agents get Odoo only through the MCP server, under `agent_policy`.** It allows reads on an explicit model list and one write: `create` on `account.move` with `move_type='in_invoice'` and no status/auto-post/payment fields. Never post, confirm, validate, write, unlink or pay on the agent's behalf. A new tool that needs another call means widening the allowlist deliberately, with a test for both the allowed and the refused case. Tool errors are `OdooError` messages raised as `ToolError`, never tracebacks.
 - **The agent logs in as "OpsMesh Agent"** (not admin), so its records carry an audit trail. Its Odoo rights alone could post bills; the allowlist is the control that keeps it to drafts. Deleting is blocked in Odoo too: an `ir.access` restriction on `account.move` scoped to the "OpsMesh Agent: no deleting" group (set up by `seed_odoo`). Odoo 20 replaced `ir.model.access`/`ir.rule` with `ir.access`: group permissions are OR-ed, restrictions (no group) are AND-ed for every user. Tests and scripts clean up as admin, never as the agent.
 - **Dependencies are pinned exactly** (`pkg==x.y.z`); add new ones to the right requirements file.

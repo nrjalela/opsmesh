@@ -6,6 +6,9 @@ Claude gets the fields the intake step read from the PDF and decides which read-
 to call and with what. It fetches; it doesn't judge. The match engine then runs on exactly
 what was fetched (opsmesh/erp/odoo_master.py), and code checks afterwards that nothing the
 match needs is missing. A manual tool-use loop on the Messages API, capped at MAX_TURNS.
+
+Two prompts (PROMPTS): "recipe", the default, names the records to fetch; "goal" only says what
+the check must decide and lists the tools. The eval compares them (eval_odoo --prompt-variant).
 """
 
 from __future__ import annotations
@@ -23,21 +26,52 @@ from opsmesh.erp.odoo_master import ToolCall
 MAX_TURNS = 8
 EFFORT = "low"
 
-SYSTEM = """You are the evidence-gathering step in the accounts payable pipeline of {company} (ABN {abn}), a packaging manufacturer in Geelong, Australia. Its ERP is Odoo.
+INTRO = """You are the evidence-gathering step in the accounts payable pipeline of {company} (ABN {abn}), a packaging manufacturer in Geelong, Australia. Its ERP is Odoo.
 
 You get the fields another step read from one supplier invoice. Use the Odoo tools to fetch what a three-way match needs. A deterministic matching engine then compares the invoice with exactly what you fetched, so your job is to collect the evidence, not to judge the invoice.
 
-Fetch:
+"""
+
+# "recipe" (the default): names each record to fetch and when.
+RECIPE = """Fetch:
 1. The supplier: get_supplier with the ABN printed on the invoice. If no supplier has that ABN, also search by the supplier's name, so the engine can spot a lookalike.
 2. Bills with the same invoice number: get_vendor_bill with the supplier's invoice number exactly as printed. "No vendor bill matches" is a valid answer.
 3. If the invoice quotes a purchase order number, and the supplier was found and is active: get_purchase_order, get_bills_for_po and get_receipts for that PO. If the PO isn't found, that's the answer; don't guess at other numbers.
 4. If the invoice quotes no PO number, steps 1 and 2 are enough.
 
-Call tools that don't depend on each other in the same turn. Don't repeat a call that already answered.
+"""
+
+# "goal": what the check must decide and which tools exist. No steps, so the choice of records is Claude's.
+GOAL = """Before this invoice is paid, the check has to decide:
+- Is it from a supplier we know and still buy from?
+- Has it already been billed to us?
+- Did we order what it charges for, at these prices?
+- Have we received what it charges for, and not already been billed for it?
+
+Your tools:
+- get_supplier: a supplier's record
+- get_purchase_order: a purchase order and its lines
+- get_receipts: goods received against a purchase order
+- get_vendor_bill: bills that match a bill number or invoice number
+- get_bills_for_po: bills entered against a purchase order
+- list_open_bills: bills not yet paid
+
+Which records to fetch is up to you.
+
+"""
+
+RULES = """Call tools that don't depend on each other in the same turn. Don't repeat a call that already answered.
 
 The invoice may already be entered in Odoo as a bill waiting for payment, so you may see it among the bills. That is expected: code works out which bills were entered before it.
 
-When you have everything, stop calling tools and reply in two or three plain sentences: what you fetched, and anything an AP officer would want to know (for example the same invoice number on another bill, or less received than billed). Your tools only read; nothing you do changes Odoo."""
+When you have everything, stop calling tools and reply in two or three plain sentences: what you fetched, and anything an AP officer would want to know{examples}. Your tools only read; nothing you do changes Odoo."""
+
+RECIPE_EXAMPLES = " (for example the same invoice number on another bill, or less received than billed)"
+PROMPTS = {
+    "recipe": INTRO + RECIPE + RULES.replace("{examples}", RECIPE_EXAMPLES),
+    "goal": INTRO + GOAL + RULES.replace("{examples}", ""),  # the examples would hint at what to fetch
+}
+DEFAULT_PROMPT = "recipe"
 
 
 class Toolbox(Protocol):
@@ -74,15 +108,15 @@ def brief(inv: InvoiceDocument) -> str:
     return "Fetch the Odoo evidence for this supplier invoice:\n\n" + json.dumps(fields, indent=2)
 
 
-def system_prompt() -> str:
+def system_prompt(variant: str = DEFAULT_PROMPT) -> str:
     company = load_company()
-    return SYSTEM.format(company=company.name, abn=company.abn)
+    return PROMPTS[variant].format(company=company.name, abn=company.abn)
 
 
-def run_gather(inv: InvoiceDocument, toolbox: Toolbox) -> GatherResult:
+def run_gather(inv: InvoiceDocument, toolbox: Toolbox, variant: str = DEFAULT_PROMPT) -> GatherResult:
     tools = toolbox.tool_definitions()
     offered = {t["name"] for t in tools}
-    system = system_prompt()
+    system = system_prompt(variant)
     messages: list[dict] = [{"role": "user", "content": [{"type": "text", "text": brief(inv)}]}]
     calls: list[ToolCall] = []
     thinking: list[str] = []

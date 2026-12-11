@@ -30,7 +30,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
 from opsmesh.agents.exceptions import ExceptionAnalysis, run_exception_agent
-from opsmesh.agents.gather import Toolbox, describe, run_gather
+from opsmesh.agents.gather import DEFAULT_PROMPT, Toolbox, describe, run_gather
 from opsmesh.agents.intake import run_intake
 from opsmesh.agents.llm import LLMRefusal
 from opsmesh.agents.router import RouteDecision, load_rules, route_invoice
@@ -53,6 +53,7 @@ class APState(TypedDict, total=False):
     received_date: str
     source: str  # "local" (JSON master data) or "odoo" (the local Odoo, through MCP)
     odoo_bill: dict | None  # Odoo mode: the bill this invoice is entered as, {"id", "name"}, if any
+    gather_prompt: str | None  # Odoo mode: which gather prompt to use ("recipe" or "goal")
     extraction: dict | None
     evidence: dict | None  # Odoo mode: the agent's tool calls and anything missing
     validation: dict | None
@@ -190,7 +191,7 @@ def gather_node(state: APState) -> dict:
     title = "Agent fetched the Odoo records"
     inv = InvoiceDocument.model_validate(state["invoice"])
     try:
-        result = run_gather(inv, get_toolbox())
+        result = run_gather(inv, get_toolbox(), state.get("gather_prompt") or DEFAULT_PROMPT)
     except Exception as e:
         err = _error_text(e)
         return {"evidence": {"calls": [], "gaps": ["fetch anything from Odoo"], "turns": 0, "stop": "error"},
@@ -407,15 +408,17 @@ def build_graph(checkpointer=None):
 
 
 def start_run(graph, doc_id: str, pdf_path: Path, received_date: str | None, *, source: str = "local",
-              odoo_bill: dict | None = None) -> dict:
+              odoo_bill: dict | None = None, gather_prompt: str | None = None) -> dict:
     """Run until the graph finishes or pauses for approval. Returns the state.
 
     source="odoo" checks the invoice against the local Odoo (needs use_toolbox first). odoo_bill names
     the Odoo bill this invoice is already entered as, so only bills entered before it count as earlier.
+    gather_prompt picks the prompt variant for the Odoo lookups (opsmesh/agents/gather.py).
     """
     config = {"configurable": {"thread_id": doc_id}}
     graph.invoke({"doc_id": doc_id, "pdf_path": str(pdf_path), "received_date": received_date,
-                  "source": source, "odoo_bill": odoo_bill, "errors": [], "steps": []}, config)
+                  "source": source, "odoo_bill": odoo_bill, "gather_prompt": gather_prompt,
+                  "errors": [], "steps": []}, config)
     return graph_state(graph, doc_id)
 
 

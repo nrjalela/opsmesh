@@ -8,6 +8,7 @@ these tests prove the code half of the agent before any money is spent.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from decimal import Decimal as D
@@ -18,7 +19,7 @@ import pytest
 import opsmesh.agents.gather as gather_mod
 import opsmesh.agents.graph as graph_mod
 import opsmesh.agents.llm as llm_mod
-from opsmesh.agents.gather import MAX_TURNS, run_gather
+from opsmesh.agents.gather import MAX_TURNS, PROMPTS, run_gather, system_prompt
 from opsmesh.agents.llm import LLMRefusal, TokenUsage, cost_usd
 from opsmesh.agents.mcp_tools import OdooToolbox
 from opsmesh.agents.router import load_rules
@@ -512,3 +513,92 @@ def test_eval_stops_before_any_run_when_the_key_is_refused(monkeypatch, capsys):
     monkeypatch.setattr(eval_odoo, "run_eval", lambda *a, **kw: pytest.fail("ran without a working key"))
     assert eval_odoo.main(["--model", "claude-haiku-5-5", "--only", "ODOO-023"]) == 2
     assert "rejected ANTHROPIC_API_KEY" in capsys.readouterr().out
+
+
+# --- prompt variants: recipe and goal ---------------------------------------------------------------------
+
+def test_the_recipe_prompt_is_the_default_and_the_one_that_was_evaluated():
+    # The committed recipe results belong to this exact text. Changing it means running that eval again.
+    assert system_prompt() == system_prompt("recipe")
+    digest = hashlib.sha256(PROMPTS["recipe"].encode()).hexdigest()
+    assert digest == "7f872273c4d08eede0d6d5fdc9ef8692090acc668bd400d8e749783133610edf"
+
+
+def test_the_goal_prompt_lists_every_tool_and_gives_no_steps(toolbox):
+    goal = PROMPTS["goal"]
+    assert re.findall(r"^- (\w+): ", goal, flags=re.M) and \
+        set(re.findall(r"^- (\w+): ", goal, flags=re.M)) == {t["name"] for t in toolbox.tool_definitions()}
+    assert "Fetch:" not in goal and not re.search(r"^\d\.", goal, flags=re.M)
+    for hint in ("ABN printed", "exactly as printed", "quotes", "same invoice number"):
+        assert hint in PROMPTS["recipe"] and hint not in goal
+    assert "create_draft_bill" not in goal
+
+
+def test_the_variant_changes_only_the_system_prompt(odoo_mode):
+    for variant in ("recipe", "goal"):
+        assert eval_odoo.run_invoice(BY_CASE["M3"], prompt=variant)["exact"]
+    recipe, goal = [r for r in odoo_mode.requests if len(r["messages"]) == 1]
+    assert (recipe["system"], goal["system"]) == (system_prompt("recipe"), system_prompt("goal"))
+    assert recipe["tools"] == goal["tools"] and recipe["messages"] == goal["messages"]
+
+
+def test_a_lazy_agent_fails_with_the_goal_prompt_too(odoo_mode, monkeypatch):
+    def no_receipts(messages):
+        resp = diligent_agent(messages)
+        resp.content = [b for b in resp.content if getattr(b, "name", "") != "get_receipts"]
+        return resp
+    monkeypatch.setattr(gather_mod, "tool_turn", FakeClaude(no_receipts))
+    row = eval_odoo.run_invoice(BY_CASE["M3"], prompt="goal")
+    assert not row["correct"] and row["got"] is None and row["route"] == "needs_approval"
+    assert row["gaps"] == ["fetch the goods receipts for P00020"] and row["stage"] == "tool use"
+
+
+SUPPLIER, BILL = "get_supplier(abn='76 367 121 947')", "get_vendor_bill(bill_ref='mp-6776')"
+PO, BILLS, RECEIPTS = (f"{t}(po_ref='P00020')" for t in ("get_purchase_order", "get_bills_for_po", "get_receipts"))
+
+
+@pytest.mark.parametrize("calls,gaps,expected", [
+    ([SUPPLIER, BILL, PO, BILLS, RECEIPTS], [], {}),
+    ([SUPPLIER, BILL, PO, BILLS], [], {"skipped": ["get_receipts"]}),
+    ([SUPPLIER, BILL, PO, BILLS], ["fetch the goods receipts for P00020"],
+     {"missing": ["fetch the goods receipts for P00020"]}),
+    ([SUPPLIER, BILL, PO, BILLS, RECEIPTS, PO], [], {"extra": [PO]}),
+    ([SUPPLIER, BILL, PO, BILLS, RECEIPTS, "list_open_bills(supplier=None, limit=50)"], [],
+     {"extra": ["list_open_bills(supplier=None, limit=50)"]}),
+    ([SUPPLIER, BILL, PO, BILLS, RECEIPTS, "get_receipts(po_ref='P00099') [error]"], [],
+     {"extra": ["get_receipts(po_ref='P00099') [error]"], "failed": ["get_receipts(po_ref='P00099') [error]"]}),
+])
+def test_audit_fetch(calls, gaps, expected):
+    audit = eval_odoo.audit_fetch({"tool_calls": calls, "gaps": gaps}, BY_CASE["M3"]["invoice"])
+    assert {k: v for k, v in audit.items() if v} == expected
+
+
+def test_for_an_invoice_with_no_po_any_po_lookup_is_extra():
+    inv = BY_CASE["M5"]["invoice"]
+    calls = [f"get_supplier(abn='{inv['vendor_abn']}')", f"get_vendor_bill(bill_ref='{inv['invoice_number']}')", PO]
+    assert eval_odoo.audit_fetch({"tool_calls": calls}, inv) == {"missing": [], "skipped": [], "extra": [PO], "failed": []}
+
+
+def test_the_two_prompts_are_reported_separately_and_side_by_side(odoo_mode, monkeypatch, tmp_path):
+    fixtures = [BY_CASE["M3"], BY_CASE["M5"]]
+
+    def wasteful(messages):
+        resp = diligent_agent(messages)
+        if len(messages) == 1:
+            resp.content.append(tool_use("list_open_bills", {"supplier": "Moorabool"}, 9))
+        return resp
+    for variant, policy in (("recipe", diligent_agent), ("goal", wasteful)):
+        monkeypatch.setattr(gather_mod, "tool_turn", FakeClaude(policy))
+        results = eval_odoo.run_eval(fixtures, runs=2, workers=2, prompt=variant)
+        eval_odoo.write_report(eval_odoo.summarise(fixtures, results, "claude-haiku-5-5", variant), tmp_path)
+        wrote = eval_odoo.write_comparison("claude-haiku-5-5", fixtures, tmp_path)
+        assert (wrote is None) == (variant == "recipe")  # nothing to compare until both exist
+    assert {f.name for f in tmp_path.iterdir()} == {
+        "claude-haiku-5-5.md", "claude-haiku-5-5.json", "claude-haiku-5-5-goal.md", "claude-haiku-5-5-goal.json",
+        "claude-haiku-5-5-prompt-variants.md"}
+    text = wrote.read_text()
+    assert "| Tool calls per invoice (mean) | 3.50 | 4.50 |" in text
+    assert "| Runs with extra or repeated lookups, of 4 | 0 | 4 |" in text
+    assert "- ODOO-023 (M3), run 1, correct. Extra or repeated lookups: list_open_bills(supplier='Moorabool')." in text
+    assert "goal prompt" in (tmp_path / "claude-haiku-5-5-goal.md").read_text().splitlines()[0]
+    assert eval_odoo.write_comparison("claude-haiku-5-5", fixtures[:1], tmp_path) is None  # different invoices
