@@ -23,6 +23,7 @@ from opsmesh.agents.gather import MAX_TURNS, PROMPTS, run_gather, system_prompt
 from opsmesh.agents.llm import LLMRefusal, TokenUsage, cost_usd
 from opsmesh.agents.mcp_tools import OdooToolbox
 from opsmesh.agents.router import load_rules
+from opsmesh.agents.schema import InvoiceExtraction
 from opsmesh.config import load_pricing
 from opsmesh.engine.abn import is_valid_abn
 from opsmesh.engine.models import InvoiceDocument
@@ -679,6 +680,37 @@ def test_a_missed_bank_notice_is_the_wrong_reason(odoo_mode, monkeypatch):
     monkeypatch.setattr(graph_mod, "run_intake", lambda path, received=None: fake_result(extraction_from_truth(blind)))
     row = eval_odoo.run_invoice(BY_CASE["H2"])
     assert not row["correct"] and (row["stage"], row["reasons"]) == ("extraction", ["missed the notice of new bank details"])
+
+
+def test_the_json_report_keeps_what_claude_read_on_every_run(odoo_mode, monkeypatch, tmp_path):
+    h2, clean = BY_CASE["H2"], next(f for f in FIXTURES if f["category"] == "clean")
+    notice = h2["invoice"]["remarks"]
+    reads = {h2["file"]: iter([notice, None, "Please note our new payment details."]), clean["file"]: iter([None] * 3)}
+    by_file = {fx["file"]: fx["invoice"] for fx in (h2, clean)}
+    monkeypatch.setattr(graph_mod, "run_intake", lambda path, received=None: fake_result(
+        extraction_from_truth({**by_file[path.name], "remarks": next(reads[path.name])}, confidence=0.91)))
+    results = eval_odoo.run_eval([h2, clean], runs=3, workers=1)
+    eval_odoo.write_report(eval_odoo.summarise([h2, clean], results, "claude-haiku-5-5"), tmp_path)
+    saved = json.loads((tmp_path / "claude-haiku-5-5.json").read_text())["per_invoice"]
+
+    # The same wrong answer twice, but now the report tells a skipped notice from a reworded one.
+    assert [r["correct"] for r in saved[0]["runs"]] == [True, False, False]
+    assert [r["extraction"]["remarks"] for r in saved[0]["runs"]] == [
+        {"value": notice, "confidence": 0.91}, {"value": None, "confidence": 0.91},
+        {"value": "Please note our new payment details.", "confidence": 0.91}]
+    for inv, fx in zip(saved, (h2, clean)):  # every run, right or wrong, with every field and line
+        for run in inv["runs"]:
+            x = InvoiceExtraction.model_validate(run["extraction"])
+            assert x.invoice_number.value == fx["invoice"]["invoice_number"]
+            assert len(x.lines) == len(fx["invoice"]["lines"])
+
+
+def test_a_pdf_that_could_not_be_read_is_saved_as_null(odoo_mode, monkeypatch):
+    def broken(path, received=None):
+        raise RuntimeError("the API call failed")
+    monkeypatch.setattr(graph_mod, "run_intake", broken)
+    row = eval_odoo.run_invoice(BY_CASE["H2"])
+    assert row["extraction"] is None and row["stage"] == "extraction" and not row["correct"]
 
 
 def test_the_right_verdict_sent_to_the_wrong_person_is_wrong():

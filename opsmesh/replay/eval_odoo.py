@@ -173,6 +173,9 @@ def score(fixture: dict, state: dict) -> dict:
         "stage": stage,
         "reasons": reasons,
         "extraction_errors": extraction_errors,
+        # Everything Claude read from the PDF, with its confidence, right or wrong: extraction_errors only
+        # covers the fields accuracy.py compares, and remarks (the bank notice) isn't one of them.
+        "extraction": state.get("extraction"),
         "tool_calls": [_logged(c) for c in calls],
         "gaps": evidence.get("gaps", []),
         "turns": evidence.get("turns"),

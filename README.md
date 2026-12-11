@@ -127,11 +127,12 @@ The engine also handles missing POs, POs that belong to a different supplier (a 
 
 **The one surprise.** A per-thousand label invoice printed its quantity as "150 1000". Claude read it correctly but rated its own confidence at 60% and said why. The confidence check sent it to a person instead of auto-posting. That's why the touchless rate is 20 of 40, not 21.
 
-**About the 100%.** These are clean, digitally generated PDFs in four layouts. Scanned or photographed invoices would be harder, which is why OCR is first on the list below. The answer key and the scoring code are in the repo: [data/answer_key.json](data/answer_key.json) and [opsmesh/replay/accuracy.py](opsmesh/replay/accuracy.py).
+**About the 100%.** These are clean, digitally generated PDFs in four layouts. Scanned or photographed invoices would be harder, which is why OCR is on the list below. The answer key and the scoring code are in the repo: [data/answer_key.json](data/answer_key.json) and [opsmesh/replay/accuracy.py](opsmesh/replay/accuracy.py).
 
 ## What I'd build next
 
 - **ERP connector.** Read POs and goods receipts from, and post invoices to, SAP S/4HANA (OData) or NetSuite, instead of JSON files. The engine already works on ERP-shaped records.
+- **Bank account check.** Read the account number printed on the invoice and compare it, in code, with the supplier's bank accounts on file in Odoo. Any difference holds the invoice. Today the check relies on Claude noticing a printed message that the details have changed. It needs supplier bank accounts in the seeded Odoo and read access to them for the agent.
 - **OCR for scanned invoices.** A document-AI pass for scans and phone photos, plus a harder evaluation set of real-world-quality images to measure against.
 - **Learning from reviewers.** Use approve/reject decisions and field corrections to calibrate the confidence threshold per vendor and layout.
 - **Email intake and vendor statements.** Pick invoices up from the AP mailbox, and reconcile monthly vendor statements against the ledger to catch missing invoices.
@@ -309,7 +310,7 @@ The expected verdicts were committed before the eval was run. All four are under
 - **Runs.** Each invoice runs 3 times by default (`--runs N`). It counts as correct only if it's correct on every run. The report shows accuracy per run and on every run.
 - **Pass bar.** No missed mismatch (hard invoices included), no flagged near miss, and at least 30 of 31 correct on every run.
 - **Failures** are labelled by stage: reading the PDF (which field was misread), tool use (what wasn't fetched), the model declining, or matching.
-- **Output.** A results table in `data/odoo/eval/<model>.md` (accuracy, cost per invoice, tokens, failures with reasons) and every run in detail in `<model>.json`.
+- **Output.** A results table in `data/odoo/eval/<model>.md` (accuracy, cost per invoice, tokens, failures with reasons) and every run in detail in `<model>.json`. From the next run on, that includes every field Claude read from the PDF, with its confidence.
 
 **Result: Claude Haiku 5.5, the cheapest model, passes with the default prompt.** It ran on 11 December 2026, 93 invoice runs in all. No bigger model was needed.
 
@@ -329,7 +330,7 @@ Every invoice and every run is in [data/odoo/eval/claude-haiku-5-5.md](data/odoo
 
 - **Explanations aren't scored.** The eval checks the verdict, not what Claude writes about a mismatch. If the explanation step failed, the invoice would still count as correct, and the report wouldn't say so.
 - **The lookups follow a recipe.** The prompt tells Claude which records to fetch. The score shows it follows those steps reliably, not that it works them out itself. The experiment below tests that.
-- **The bank notice isn't read every time.** The experiment below uses the same step to read the PDFs, and there it missed H2's notice on one run of three. So 31 of 31 here doesn't mean that notice will always be caught.
+- **The bank notice isn't caught every time.** The experiment below uses the same step to read the PDFs, and there H2's notice was missed on one run of three. So 31 of 31 here doesn't mean that notice will always be caught.
 - **The lookalike is an easy one to find.** "Barwon Polymer" is part of the real name, so Odoo's name search finds it. See the known limits.
 - **The PDFs are easy.** They're clean, computer-generated files in four layouts. Scans and phone photos would be harder.
 
@@ -350,7 +351,7 @@ A second prompt, "goal", takes the steps out. It only says what a pre-payment ch
 | Runs that fetched too little, of 93 | 0 | 0 |
 | Runs with an extra lookup, of 93 | 0 | 15 |
 
-**The goal prompt fails the bar, but not because of its lookups.** The one wrong answer was H2, the lookalike, on run 2. Claude found the real supplier, and the invoice was held for the AP Supervisor with the impersonation warning. What was missing was the second half of the reason: the notice of new bank details. That notice is read from the PDF before any Odoo lookup, by a step that is the same for both prompts. So this one miss isn't evidence that the recipe is better. The run didn't save the text Claude read there, so it isn't known whether it skipped the notice or reworded it.
+**The goal prompt fails the bar, but not because of its lookups.** The one wrong answer was H2, the lookalike, on run 2. Claude found the real supplier, and the invoice was held for the AP Supervisor with the impersonation warning. What was missing was the second half of the reason: the notice of new bank details. That notice is read from the PDF before any Odoo lookup, by a step that is the same for both prompts. So this one miss isn't evidence that the recipe is better. These runs didn't save the text Claude read there, so it isn't known whether it skipped the notice or reworded it. The eval has been changed since, and will save it from the next run on.
 
 **On the lookups, the goal prompt held up.** It fetched everything the match needed on all 93 runs, including the search by name on both unknown suppliers. Its extra lookups were all the same kind: listing a supplier's open bills, on M5 and the four hard invoices. They did no harm. For the suppliers that aren't in Odoo, that lookup came back as "no supplier matches", which the report counts as a failed lookup (6 runs).
 
@@ -366,9 +367,8 @@ Neither prompt was changed after these results. Every run is in [claude-haiku-5-
 
 **Known limits.**
 
-- Bank account numbers aren't compared. Odoo has no supplier bank accounts on file here, so the code can only react to a printed notice that bank details have changed. A lookalike that quietly prints a different account number, with no notice, gets no bank warning.
-- The notice of new bank details depends on Claude reading it from the PDF. It missed it on 1 of the 6 runs of H2. The invoice was still held as a lookalike.
-- A lookalike is only recognised if Claude finds the real supplier by name, and Odoo's search matches part of a name exactly. "Barwon Polymer" finds Barwon Polymers; "Barwan Polymers", with one letter swapped, finds nothing unless Claude tries a single word such as "Polymers". The invoice is still held for the AP Supervisor, but as an unknown supplier, with no impersonation warning. Names at least 90% similar count as lookalikes (`lookalike_similarity` in [config/tolerances.yaml](config/tolerances.yaml)).
+- **A lookalike with a swapped letter gets no impersonation warning.** Odoo's name search only matches an exact part of a name. "Barwon Polymer" finds Barwon Polymers. "Barwan Polymers" finds nothing, unless Claude happens to try a single word such as "Polymers". The invoice is still held for the AP Supervisor, but as an ordinary unknown supplier. Once the real supplier has been found, names at least 90% similar count as lookalikes (`lookalike_similarity` in [config/tolerances.yaml](config/tolerances.yaml)).
+- **A change of bank details is only caught from a printed notice.** Claude has to read the notice, and it has to mention "bank" or "account details". It was missed on 1 of the 6 runs of H2. An invoice that prints a different account number with no notice gets no warning at all. The fix is to compare the account number in code; see [what I'd build next](#what-id-build-next).
 - Duplicates are caught on the same PO, or by the same invoice number on any bill. A resent invoice with a new number on a different PO isn't caught.
 - Only posted bills count as earlier bills. A duplicate still sitting in draft isn't flagged.
 - The agent checks the PDF against Odoo's PO, receipts and earlier bills. It doesn't check that the Odoo bill was keyed in the same as the PDF.
