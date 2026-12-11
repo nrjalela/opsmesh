@@ -39,11 +39,16 @@ class ArithmeticConfig(BaseModel):
     tolerance: Decimal
 
 
+class VendorConfig(BaseModel):
+    lookalike_similarity: Decimal
+
+
 class Tolerances(BaseModel):
     price: PriceTolerance
     quantity: QuantityTolerance
     gst: GSTConfig
     duplicates: DuplicateConfig
+    vendors: VendorConfig
     arithmetic: ArithmeticConfig
 
 

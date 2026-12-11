@@ -9,7 +9,7 @@ Order of checks mirrors how an AP officer works an invoice:
   1. Arithmetic      - does the document add up?
   2. Vendor          - is this ABN in the vendor master?        (stop if not)
   3. Duplicate       - have we already posted this invoice?     (stop if so)
-  4. Purchase order  - does the PO exist and belong to the vendor?
+  4. Purchase order  - does the PO exist? Was it raised with this vendor, or with someone else?
   5. Lines           - price vs PO; qty vs receipt (goods) or PO (services)
   6. GST             - 10% of the taxable lines, using the PO tax codes
 """
@@ -42,6 +42,7 @@ class ExceptionType(str, Enum):
     GST_ERROR = "gst_error"
     # Also handled by the engine
     PO_NOT_FOUND = "po_not_found"
+    PO_OTHER_SUPPLIER = "po_other_supplier"
     LINE_NOT_ON_PO = "line_not_on_po"
     OVER_PO_QUANTITY = "over_po_quantity"
     INVOICE_MATH = "invoice_math"
@@ -63,6 +64,7 @@ EXCEPTION_LABELS = {
     ExceptionType.UNKNOWN_VENDOR: "Vendor not in master",
     ExceptionType.GST_ERROR: "GST doesn't add up",
     ExceptionType.PO_NOT_FOUND: "PO missing or not found",
+    ExceptionType.PO_OTHER_SUPPLIER: "PO belongs to a different supplier",
     ExceptionType.LINE_NOT_ON_PO: "Line not on the PO",
     ExceptionType.OVER_PO_QUANTITY: "Billed more than ordered",
     ExceptionType.INVOICE_MATH: "Invoice doesn't add up",
@@ -77,6 +79,7 @@ EXCEPTION_OWNERS = {
     ExceptionType.UNKNOWN_VENDOR: "Vendor master team",
     ExceptionType.GST_ERROR: "Vendor",
     ExceptionType.PO_NOT_FOUND: "Procurement (buyer)",
+    ExceptionType.PO_OTHER_SUPPLIER: "Procurement (buyer)",
     ExceptionType.LINE_NOT_ON_PO: "Procurement (buyer)",
     ExceptionType.OVER_PO_QUANTITY: "Procurement (buyer)",
     ExceptionType.INVOICE_MATH: "Vendor",
@@ -173,7 +176,7 @@ def match_invoice(inv: InvoiceDocument, master: MasterData, tol: Tolerances) -> 
 
     _check_arithmetic(inv, tol, r)
 
-    vendor = _check_vendor(inv, master, r)
+    vendor = _check_vendor(inv, master, tol, r)
     if vendor is None:
         return r
     r.vendor_id, r.vendor_name = vendor.vendor_id, vendor.name
@@ -230,7 +233,7 @@ def _check_arithmetic(inv: InvoiceDocument, tol: Tolerances, r: MatchResult) -> 
         r._pass("Arithmetic", f"Lines, subtotal, GST and total add up ({aud(inv.total)} inc GST).")
 
 
-def _check_vendor(inv: InvoiceDocument, master: MasterData, r: MatchResult) -> Vendor | None:
+def _check_vendor(inv: InvoiceDocument, master: MasterData, tol: Tolerances, r: MatchResult) -> Vendor | None:
     vendor = master.vendor_by_abn(inv.vendor_abn)
     if vendor is not None and vendor.active:
         r._pass("Vendor", f"ABN {format_abn(inv.vendor_abn)} is {vendor.name} ({vendor.vendor_id}).")
@@ -239,7 +242,8 @@ def _check_vendor(inv: InvoiceDocument, master: MasterData, r: MatchResult) -> V
     details: dict[str, str] = {"abn": format_abn(inv.vendor_abn)}
     if not is_valid_abn(inv.vendor_abn):
         details["abn_checksum"] = "fails"
-    lookalike = master.vendor_by_name(inv.vendor_name)
+    lookalike = master.vendor_by_name(inv.vendor_name)  # the same name, give or take "Pty Ltd"
+    near = None if lookalike else master.lookalike(inv.vendor_name, tol.vendors.lookalike_similarity)
     red_flag = bool(inv.remarks and re.search(r"bank|account details", inv.remarks, re.I))
     if red_flag:
         details["bank_details_change"] = "mentioned on invoice"
@@ -253,6 +257,15 @@ def _check_vendor(inv: InvoiceDocument, master: MasterData, r: MatchResult) -> V
             f"{lookalike.name} ({lookalike.vendor_id}), whose ABN on file is {format_abn(lookalike.abn)}. "
             "This could be a restructure or an impersonation attempt. Verify with the vendor using "
             "the contact details already on file, not the ones printed on this invoice."
+        )
+    elif near is not None:
+        similar, score = near
+        details |= {"lookalike_vendor": similar.vendor_id, "name_similarity": str(score)}
+        msg = (
+            f"ABN {format_abn(inv.vendor_abn)} isn't in the vendor master, but the name {inv.vendor_name} is almost "
+            f"identical to {similar.name} ({similar.vendor_id}), whose ABN on file is {format_abn(similar.abn)}. "
+            "This looks like an impersonation attempt. Verify with the vendor using the contact details already on "
+            "file, not the ones printed on this invoice."
         )
     else:
         msg = (
@@ -337,6 +350,7 @@ def _check_po(inv: InvoiceDocument, vendor: Vendor, master: MasterData, r: Match
             MatchException(
                 type=ExceptionType.PO_NOT_FOUND,
                 message=f"PO {inv.po_number} doesn't exist in the system.",
+                details={"po_number": inv.po_number},
             ),
         )
         return None
@@ -345,8 +359,13 @@ def _check_po(inv: InvoiceDocument, vendor: Vendor, master: MasterData, r: Match
         r._fail(
             "Purchase order",
             MatchException(
-                type=ExceptionType.PO_NOT_FOUND,
-                message=f"PO {po.po_number} was raised with {other.name if other else po.vendor_id}, not {vendor.name}.",
+                type=ExceptionType.PO_OTHER_SUPPLIER,
+                message=(
+                    f"PO {po.po_number} was raised with {other.name if other else po.vendor_id}, not {vendor.name}. "
+                    "This could be an attempt to bill against another supplier's order. Don't pay it or move it to "
+                    "another PO until someone has confirmed what was ordered."
+                ),
+                details={"po_number": po.po_number, "po_supplier": po.vendor_id},
             ),
         )
         return None

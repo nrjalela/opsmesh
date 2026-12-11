@@ -98,7 +98,10 @@ class FakeClaude:
 
 
 def diligent_agent(messages: list[dict]):
-    """Does what the gather prompt asks: everything in one turn, then a short summary."""
+    """Does what the recipe prompt asks: everything in one turn, a search by name if the ABN is unknown, a summary."""
+    if len(messages) == 3 and '"matches": []' in messages[2]["content"][0]["content"]:
+        first_word = brief_fields(messages)["supplier_name"].split()[0]
+        return response([tool_use("get_supplier", {"name": first_word}, 90)], cache_read=900, output_tokens=40)
     if len(messages) > 1:
         return response([text_block("Fetched the supplier, the PO, its receipts and its bills.")],
                         cache_read=900, output_tokens=40)

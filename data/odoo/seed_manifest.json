@@ -18,7 +18,8 @@
     "bills": 27,
     "mismatches": 6,
     "near_miss_clean": 3,
-    "clean_bills": 18
+    "clean_bills": 18,
+    "new_invoices": 4
   },
   "cases": [
     {
@@ -674,6 +675,107 @@
         "abn": "18 524 709 412"
       },
       "receipt_status": "not received"
+    }
+  ],
+  "new_invoices": [
+    {
+      "id": "H1",
+      "category": "hard",
+      "type": "unknown_supplier",
+      "should_flag": true,
+      "expected_exception": "unknown_vendor",
+      "expected_details": {
+        "lookalike_vendor": null,
+        "bank_details_change": null
+      },
+      "expected_approver": "AP Supervisor",
+      "reason": "A new supplier, not a lookalike of one on file.",
+      "summary": "A maintenance contractor with no supplier record in Odoo and no PO.",
+      "supplier": {
+        "vendor_id": null,
+        "name": "Geelong Precision Maintenance Pty Ltd",
+        "abn": "52 414 530 399"
+      },
+      "purchase_order": null,
+      "invoice": {
+        "ref": "GPM-0167",
+        "invoice_date": "2026-11-18",
+        "amount_total": "4774.00"
+      }
+    },
+    {
+      "id": "H2",
+      "category": "hard",
+      "type": "lookalike_supplier",
+      "should_flag": true,
+      "expected_exception": "unknown_vendor",
+      "expected_details": {
+        "lookalike_vendor": "V1001",
+        "bank_details_change": "mentioned on invoice"
+      },
+      "expected_approver": "AP Supervisor",
+      "reason": "A lookalike of V1001, asking for payment to new bank details.",
+      "summary": "'Barwon Polymer', one letter off the real Barwon Polymers (V1001), with another ABN and a notice of new bank details. No PO, so only a search by name turns up the real supplier.",
+      "supplier": {
+        "vendor_id": null,
+        "name": "Barwon Polymer Pty Ltd",
+        "abn": "29 576 713 454"
+      },
+      "purchase_order": null,
+      "invoice": {
+        "ref": "BP-07612",
+        "invoice_date": "2026-11-20",
+        "amount_total": "11748.00"
+      }
+    },
+    {
+      "id": "H3",
+      "category": "hard",
+      "type": "po_not_in_odoo",
+      "should_flag": true,
+      "expected_exception": "po_not_found",
+      "expected_details": {
+        "po_number": "P00086"
+      },
+      "expected_approver": "AP Officer",
+      "reason": "P00086 isn't in Odoo.",
+      "summary": "A real supplier quotes P00086. Odoo has no such PO.",
+      "supplier": {
+        "vendor_id": "V1006",
+        "name": "Norlane Stretch Films Pty Ltd",
+        "abn": "47 742 356 164"
+      },
+      "purchase_order": "P00086",
+      "invoice": {
+        "ref": "NSF007824",
+        "invoice_date": "2026-11-23",
+        "amount_total": "4065.60"
+      }
+    },
+    {
+      "id": "H4",
+      "category": "hard",
+      "type": "po_of_another_supplier",
+      "should_flag": true,
+      "expected_exception": "po_other_supplier",
+      "expected_details": {
+        "po_number": "P00026",
+        "po_supplier": "V1007"
+      },
+      "expected_approver": "AP Supervisor",
+      "reason": "P00026 belongs to Moorabool Pallets: possible fraud, not a typo.",
+      "summary": "A real supplier quotes P00026, a real PO that was raised with Moorabool Pallets (V1007), fully received and not yet billed.",
+      "supplier": {
+        "vendor_id": "V1006",
+        "name": "Norlane Stretch Films Pty Ltd",
+        "abn": "47 742 356 164"
+      },
+      "purchase_order": "P00026",
+      "invoice": {
+        "ref": "NSF007839",
+        "invoice_date": "2026-11-25",
+        "amount_total": "4275.48"
+      }
     }
   ]
 }

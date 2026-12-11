@@ -87,8 +87,9 @@ def plan_drafts(match: MatchResult, inv: InvoiceDocument, master: MasterData) ->
                 "goods receipt so the invoice can be paid. If they haven't arrived, say so and AP will query the vendor.", t)
         elif t is E.UNKNOWN_VENDOR:
             if exc.details.get("lookalike_vendor"):
+                bank = ", and the invoice asks for payment to new bank details" if exc.details.get("bank_details_change") else ""
                 add("internal_note", VENDOR_MASTER, "Possible impersonation of an existing vendor: the name matches a vendor "
-                    "on file but the ABN doesn't, and the invoice asks for payment to new bank details. Do not pay and do "
+                    f"on file but the ABN doesn't{bank}. Do not pay and do "
                     "not change any bank details. Verify by phone using the contact details already on file.", t)
             else:
                 add("internal_note", VENDOR_MASTER, "A supplier with no vendor record and no PO has invoiced us. Find out "
@@ -98,6 +99,10 @@ def plan_drafts(match: MatchResult, inv: InvoiceDocument, master: MasterData) ->
             add("vendor_email", vendor_to, "Ask the vendor for a corrected tax invoice, stating the GST we expected and why.", t)
         elif t is E.INVOICE_MATH:
             add("vendor_email", vendor_to, "Ask the vendor for a corrected invoice; the figures on it don't add up.", t)
+        elif t is E.PO_OTHER_SUPPLIER:  # possible fraud: ask our own buyer, never the supplier that billed us
+            add("internal_note", buyer, "This invoice quotes a PO we raised with a different supplier. Ask the buyer "
+                "whether they ordered anything from the supplier that billed us, and how it got this PO number. Nobody "
+                "should pay it, amend the PO or reply to the supplier until the AP Supervisor has cleared it.", t)
         else:  # PO problems: the buyer owns the PO
             add("internal_note", buyer, "Ask the buyer to sort out the PO so this invoice can be matched.", t)
     return list(reqs.values())

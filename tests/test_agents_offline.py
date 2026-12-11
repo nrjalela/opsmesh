@@ -17,7 +17,7 @@ from opsmesh.agents.llm import LLMRefusal
 from opsmesh.agents.router import load_rules, route_invoice
 from opsmesh.agents.schema import to_invoice_document, validate_extraction
 from opsmesh.config import DATA_DIR, INVOICE_DIR, load_tolerances
-from opsmesh.engine.matching import match_invoice
+from opsmesh.engine.matching import ExceptionType, match_invoice
 from opsmesh.engine.models import InvoiceDocument
 from opsmesh.replay.accuracy import score_invoice, summarise
 from opsmesh.replay.store import apply_decision, build_replay
@@ -206,6 +206,43 @@ def test_amount_thresholds(total, action, approver):
     match = match_invoice(inv, graph_mod.get_master(), load_tolerances())
     d = route_invoice(match, D(total), [], [], [], load_rules())
     assert (d.action, d.approver) == (action, approver)
+
+
+def _quoting(po_number: str | None):
+    """A clean invoice from the original 40, changed to quote this PO number instead of its own."""
+    inv = InvoiceDocument.model_validate(KEY[BY_SCENARIO["C01"]]["invoice"]).model_copy(update={"po_number": po_number})
+    master = graph_mod.get_master()
+    return inv, master, match_invoice(inv, master, load_tolerances())
+
+
+def test_another_suppliers_po_goes_to_the_supervisor_but_a_missing_po_stays_with_ap():
+    own = InvoiceDocument.model_validate(KEY[BY_SCENARIO["C01"]]["invoice"])
+    master = graph_mod.get_master()
+    vendor = master.vendor_by_abn(own.vendor_abn)
+    theirs = next(po for po in master.purchase_orders if po.vendor_id != vendor.vendor_id)
+    for po_number, expected, approver in ((theirs.po_number, "po_other_supplier", "AP Supervisor"),
+                                          ("4599999999", "po_not_found", "AP Officer"),
+                                          (None, "po_not_found", "AP Officer")):
+        inv, _, match = _quoting(po_number)
+        assert [t.value for t in match.exception_types] == [expected]
+        route = route_invoice(match, D("500.00"), [], [], [], load_rules())
+        assert (route.action, route.approver, route.recommendation) == ("needs_approval", approver, "resolve_first")
+
+
+def test_another_suppliers_po_never_emails_the_supplier_that_billed_us():
+    theirs = next(po for po in graph_mod.get_master().purchase_orders
+                  if po.vendor_id != graph_mod.get_master().vendor_by_abn(KEY[BY_SCENARIO["C01"]]["invoice"]["vendor_abn"]).vendor_id)
+    inv, master, match = _quoting(theirs.po_number)
+    reqs = plan_drafts(match, inv, master)
+    assert [r.kind for r in reqs] == ["internal_note"]
+    assert theirs.buyer in reqs[0].to and "AP Supervisor has cleared it" in reqs[0].purpose
+
+
+def test_every_exception_type_has_a_routing_rule():
+    # The router falls back to the lowest role, so a type missing from the config would be under-reviewed.
+    rules = load_rules()
+    assert set(rules.exception_approvers) == {t.value for t in ExceptionType}
+    assert set(rules.exception_approvers.values()) <= set(rules.roles)
 
 
 def test_held_invoice_over_limit_escalates():

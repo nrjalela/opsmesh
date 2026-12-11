@@ -22,6 +22,12 @@ duplicates:
   # "possible duplicate" even when the invoice number differs.
   window_days: 7
 
+vendors:
+  # An unknown ABN with a name at least this similar to a supplier on file is
+  # treated as a lookalike (possible impersonation), not as a new supplier.
+  # "Pty Ltd", punctuation and capitals are ignored before comparing. 1 = identical.
+  lookalike_similarity: 0.90
+
 arithmetic:
   # Allowed difference when checking qty x price = amount, lines = subtotal, etc.
   tolerance: 0.02

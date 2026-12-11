@@ -38,6 +38,7 @@ from opsmesh.data.catalog import VENDOR_BY_ID
 from opsmesh.engine.abn import format_abn
 from opsmesh.engine.money import cents
 from opsmesh.erp.odoo_client import OdooClient, OdooError, OdooSettings
+from scripts.hard_invoices import manifest_entries
 
 SEED = 20261204
 ODOO_SERIES = "20.0"  # the image pinned in docker-compose.yml
@@ -659,6 +660,7 @@ def build_manifest(plan: Plan, created: dict, odoo: OdooClient) -> dict:
               "purchase_order": po_name[b.po_key] if b.po_key else None,
               "match": "two-way (services)" if plan.po(b.po_key).is_service else "three-way"}
              for b in plan.bills_in_posting_order() if not b.case_id]
+    new_invoices = manifest_entries({s.vendor_id: s.abn for s in plan.suppliers})
     billed_pos = {b.po_key for b in plan.bills}
     unbilled = [{"purchase_order": po_name[po.key], "supplier": supplier_info(po.vendor_id),
                  "receipt_status": po.receipt_status}
@@ -677,10 +679,12 @@ def build_manifest(plan: Plan, created: dict, odoo: OdooClient) -> dict:
             "receipts_validated": sum(1 for po in plan.purchase_orders if po.receipt_date),
             "bills": len(plan.bills), "mismatches": sum(c.should_flag for c in plan.cases),
             "near_miss_clean": sum(not c.should_flag for c in plan.cases), "clean_bills": len(clean),
+            "new_invoices": len(new_invoices),
         },
         "cases": cases,
         "clean_bills": clean,
         "unbilled_purchase_orders": unbilled,
+        "new_invoices": new_invoices,  # invoices that aren't in Odoo at all (scripts/hard_invoices.py)
     }
 
 

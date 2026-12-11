@@ -116,7 +116,7 @@ Code also decides who hears about each exception. The model only writes the word
 | **Vendor not in master** | New contractor with no PO; a lookalike "Otway Adhesives" with a different ABN asking to change bank details | Vendor master team | Internal note only, with a warning about impersonation |
 | **GST error** | GST charged on GST-free international freight; transposed digits ($1,286.20 vs $1,268.20) | Vendor | Email requesting a corrected tax invoice |
 
-The engine also handles missing or wrong POs, lines not on the PO, services billed beyond the PO quantity, and invoices that don't add up. One invoice carries two exceptions at once.
+The engine also handles missing POs, POs that belong to a different supplier (a fraud signal, so these go to the AP Supervisor), lines not on the PO, services billed beyond the PO quantity, and invoices that don't add up. One invoice carries two exceptions at once.
 
 **Details from real AP work:**
 - Received quantities are cumulative across partial deliveries, net of what's already been invoiced.
@@ -288,17 +288,26 @@ It's one LangGraph graph with one extra node (`gather`), not a second pipeline. 
 
 ### Eval
 
-The 27 test invoices are in [data/odoo/fixtures/](data/odoo/fixtures): one supplier PDF per seeded bill (18 clean, 6 planted mismatches, 3 near misses), built from the seed plan in the suppliers' four invoice layouts.
+The 31 test invoices are in [data/odoo/fixtures/](data/odoo/fixtures), in the suppliers' usual invoice layouts. 27 are the seeded Odoo bills (18 clean, 6 planted mismatches, 3 near misses). The other four are harder. They're brand-new invoices that aren't in Odoo at all, defined in [scripts/hard_invoices.py](scripts/hard_invoices.py):
+
+| Case | Invoice | Expected verdict | For this reason | Goes to |
+|---|---|---|---|---|
+| H1 | A contractor with no supplier record and no PO | Vendor not in master | A new supplier, not a lookalike | AP Supervisor |
+| H2 | "Barwon Polymer", one letter off the real Barwon Polymers, with a different ABN and new bank details | Vendor not in master | A lookalike of Barwon Polymers, asking for payment to a new account | AP Supervisor |
+| H3 | A real supplier quoting P00086 | PO missing or not found | Odoo has no P00086 | AP Officer |
+| H4 | A real supplier quoting P00026 | PO belongs to a different supplier | P00026 was raised with Moorabool Pallets | AP Supervisor |
+
+The expected verdicts were committed before the eval was run. All four are under the $20,000 auto-post limit, so one that slipped through would be paid with no human touch.
 
 ```bash
-.venv/bin/python -m scripts.make_odoo_fixtures         # rebuild the 27 PDFs (identical every time)
+.venv/bin/python -m scripts.make_odoo_fixtures         # rebuild the 31 PDFs (identical every time)
 .venv/bin/python -m opsmesh.replay.eval_odoo --dry-run # check Odoo, the fixtures and the API key; spends nothing
-.venv/bin/python -m opsmesh.replay.eval_odoo           # 3 runs of all 27; model from OPSMESH_MODEL
+.venv/bin/python -m opsmesh.replay.eval_odoo           # 3 runs of all 31; model from OPSMESH_MODEL
 ```
 
-- **Correct** means a planted mismatch is flagged with the expected exception type, or a clean bill or near miss isn't flagged at all.
+- **Correct** means a planted mismatch is flagged with the expected exception type, or a clean bill or near miss isn't flagged at all. The four hard invoices also need the right reason and the right reviewer.
 - **Runs.** Each invoice runs 3 times by default (`--runs N`). It counts as correct only if it's correct on every run. The report shows accuracy per run and on every run.
-- **Pass bar.** No missed mismatch, no flagged near miss, and at least 26 of 27 correct on every run.
+- **Pass bar.** No missed mismatch (hard invoices included), no flagged near miss, and at least 30 of 31 correct on every run.
 - **Failures** are labelled by stage: reading the PDF (which field was misread), tool use (what wasn't fetched), the model declining, or matching.
 - **Output.** A results table in `data/odoo/eval/<model>.md` (accuracy, cost per invoice, tokens, failures with reasons) and every run in detail in `<model>.json`.
 
@@ -346,10 +355,12 @@ The recipe is still the default, for two reasons:
 .venv/bin/python -m opsmesh.replay.eval_odoo --prompt-variant goal
 ```
 
-**Offline proof of the code half.** The tests run all 27 fixtures through the real graph, the real MCP client and server, and the real match engine, on an in-memory Odoo built from the seed plan ([tests/seeded_odoo.py](tests/seeded_odoo.py)). Only Claude is scripted. All 9 planted cases come out right. `OPSMESH_ODOO_TESTS=1 .venv/bin/python -m pytest -m odoo` runs the same check against the real local Odoo.
+**Offline proof of the code half.** The tests run all 31 fixtures through the real graph, the real MCP client and server, and the real match engine, on an in-memory Odoo built from the seed plan ([tests/seeded_odoo.py](tests/seeded_odoo.py)). Only Claude is scripted. All 13 planted cases come out right. `OPSMESH_ODOO_TESTS=1 .venv/bin/python -m pytest -m odoo` runs the same check against the real local Odoo.
 
 **Known limits.**
 
+- Bank account numbers aren't compared. Odoo has no supplier bank accounts on file here, so the code can only react to a printed notice that bank details have changed. A lookalike that quietly prints a different account number, with no notice, gets no bank warning.
+- A lookalike is only recognised if Claude finds the real supplier by name. If it doesn't, the invoice is still held for the AP Supervisor, but as an unknown supplier, with no impersonation warning. Names at least 90% similar count as lookalikes (`lookalike_similarity` in [config/tolerances.yaml](config/tolerances.yaml)).
 - Duplicates are caught on the same PO, or by the same invoice number on any bill. A resent invoice with a new number on a different PO isn't caught.
 - Only posted bills count as earlier bills. A duplicate still sitting in draft isn't flagged.
 - The agent checks the PDF against Odoo's PO, receipts and earlier bills. It doesn't check that the Odoo bill was keyed in the same as the PDF.
@@ -372,8 +383,9 @@ web/           React + TypeScript replay site (GitHub Pages)
 app/, streamlit_app.py   local Streamlit console with live mode
 docker-compose.yml, docker/odoo/   local Odoo 20 + Postgres
 scripts/seed_odoo.py   seeds Odoo with suppliers, POs, receipts and bills (planted cases)
-scripts/make_odoo_fixtures.py   writes a supplier invoice PDF for every seeded bill
-data/odoo/     seed_manifest.json (the answer key), fixtures/ (27 PDFs), eval/ (results)
+scripts/make_odoo_fixtures.py   writes a supplier invoice PDF for every seeded bill and hard invoice
+scripts/hard_invoices.py   the four hard invoices and their expected verdicts
+data/odoo/     seed_manifest.json (the answer key), fixtures/ (31 PDFs), eval/ (results)
 tests/         pytest: engine, schema, offline graph, Streamlit smoke test, Odoo seed plan, MCP server, invoice agent
 ```
 

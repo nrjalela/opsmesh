@@ -7,6 +7,7 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from decimal import Decimal
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from opsmesh.engine.abn import normalise_abn
@@ -19,6 +20,12 @@ def normalise_name(name: str) -> str:
     n = re.sub(r"[^a-z0-9/ ]", " ", name.lower().replace("&", " and "))
     n = _ENTITY_SUFFIXES.sub(" ", n)
     return " ".join(n.split())
+
+
+def name_similarity(a: str, b: str) -> Decimal:
+    """0 to 1, after normalise_name. "Barwon Polymer Pty Ltd" and "Barwon Polymers Pty Ltd" score 0.966."""
+    ratio = SequenceMatcher(None, normalise_name(a), normalise_name(b), autojunk=False).ratio()
+    return Decimal(str(ratio)).quantize(Decimal("0.001"))
 
 
 @dataclass
@@ -58,6 +65,12 @@ class MasterData:
     def vendor_by_name(self, name: str) -> Vendor | None:
         target = normalise_name(name)
         return next((v for v in self.vendors if normalise_name(v.name) == target), None)
+
+    def lookalike(self, name: str, min_similarity: Decimal) -> tuple[Vendor, Decimal] | None:
+        """The supplier on file whose name is closest to this one, if it's at least min_similarity close."""
+        scored = [(name_similarity(name, v.name), v) for v in self.vendors]
+        best = max(scored, key=lambda pair: pair[0], default=None)
+        return (best[1], best[0]) if best and best[0] >= min_similarity else None
 
     def po(self, po_number: str | None) -> PurchaseOrder | None:
         if not po_number:

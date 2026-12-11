@@ -24,12 +24,13 @@ from opsmesh.agents.llm import LLMRefusal, TokenUsage, cost_usd
 from opsmesh.agents.mcp_tools import OdooToolbox
 from opsmesh.agents.router import load_rules
 from opsmesh.config import load_pricing
+from opsmesh.engine.abn import is_valid_abn
 from opsmesh.engine.models import InvoiceDocument
 from opsmesh.erp.odoo_client import OdooClient, OdooSettings, agent_policy
 from opsmesh.erp.odoo_master import ToolCall, build_master, evidence_gaps, tax_code, terms_code
 from opsmesh.mcp import odoo_server
 from opsmesh.replay import eval_odoo
-from scripts import make_odoo_fixtures
+from scripts import hard_invoices, make_odoo_fixtures
 from scripts.seed_odoo import MANIFEST_PATH
 from tests.fakes import (
     FakeClaude, brief_fields, diligent_agent, extraction_from_truth, fake_exception_agent, fake_result, response,
@@ -38,6 +39,8 @@ from tests.fakes import (
 from tests.seeded_odoo import seeded_fake_odoo
 
 FIXTURES = make_odoo_fixtures.load_index()
+SEEDED = [f for f in FIXTURES if f["odoo_bill"]]  # the 27 bills in Odoo; the rest are brand-new invoices
+HARD = [f for f in FIXTURES if f["category"] == "hard"]
 BY_CASE = {f["case_id"]: f for f in FIXTURES if f["case_id"]}
 MANIFEST = json.loads(MANIFEST_PATH.read_text())
 SETTINGS = OdooSettings("http://odoo.test", "opsmesh", "opsmesh-agent", "not-a-real-password")
@@ -74,10 +77,10 @@ def fetch(toolbox, fixture: dict) -> list[ToolCall]:
 # --- fixtures ---------------------------------------------------------------------------------------
 
 def test_one_fixture_per_seeded_bill():
-    assert len(FIXTURES) == MANIFEST["counts"]["bills"] == 27
-    assert sum(f["should_flag"] for f in FIXTURES) == 6
+    assert len(SEEDED) == MANIFEST["counts"]["bills"] == 27
+    assert sum(f["should_flag"] for f in SEEDED) == 6
     assert sum(f["category"] == "near_miss_clean" for f in FIXTURES) == 3
-    ids = {f["odoo_bill"]["id"] for f in FIXTURES}
+    ids = {f["odoo_bill"]["id"] for f in SEEDED}
     manifest_ids = {c["bill"]["odoo_id"] for c in MANIFEST["cases"]} | \
         {c["bill"]["odoo_id"] for c in MANIFEST["clean_bills"]}
     assert ids == manifest_ids
@@ -112,7 +115,7 @@ def test_fixture_pdfs_are_stamped_synthetic_and_show_the_invoice():
 # --- the adapter: Odoo tool results to the engine's records ------------------------------------------
 
 def test_only_bills_entered_before_this_one_count_as_earlier(toolbox):
-    m6, original = BY_CASE["M6"], next(f for f in FIXTURES if f["odoo_bill"]["id"] == 10)
+    m6, original = BY_CASE["M6"], next(f for f in SEEDED if f["odoo_bill"]["id"] == 10)
     calls = fetch(toolbox, m6)
     assert [p.document_number for p in build_master(calls, current_bill_id=12).ledger] == ["BILL/26-27/10/0010"]
     assert build_master(calls, current_bill_id=10).ledger == []  # the original has nothing before it
@@ -346,7 +349,7 @@ def test_cost_of_a_million_tokens_of_each_kind(model, expected):
     assert cost_usd(model, TokenUsage(1_000_000, 1_000_000, 1_000_000, 1_000_000)) == pytest.approx(expected)
 
 
-# --- end to end: all 27 fixtures through the real graph -------------------------------------------------
+# --- end to end: all 31 fixtures through the real graph -------------------------------------------------
 
 @pytest.fixture
 def odoo_mode(toolbox, monkeypatch):
@@ -524,6 +527,11 @@ def test_the_recipe_prompt_is_the_default_and_the_one_that_was_evaluated():
     assert digest == "7f872273c4d08eede0d6d5fdc9ef8692090acc668bd400d8e749783133610edf"
 
 
+def test_the_goal_prompt_is_the_one_that_was_evaluated():
+    digest = hashlib.sha256(PROMPTS["goal"].encode()).hexdigest()
+    assert digest == "5e46d1633ffce8effd0d28433a37f4a3230036a05ca520c9381edee3f57d549b"
+
+
 def test_the_goal_prompt_lists_every_tool_and_gives_no_steps(toolbox):
     goal = PROMPTS["goal"]
     assert re.findall(r"^- (\w+): ", goal, flags=re.M) and \
@@ -569,14 +577,14 @@ PO, BILLS, RECEIPTS = (f"{t}(po_ref='P00020')" for t in ("get_purchase_order", "
      {"extra": ["get_receipts(po_ref='P00099') [error]"], "failed": ["get_receipts(po_ref='P00099') [error]"]}),
 ])
 def test_audit_fetch(calls, gaps, expected):
-    audit = eval_odoo.audit_fetch({"tool_calls": calls, "gaps": gaps}, BY_CASE["M3"]["invoice"])
+    audit = eval_odoo.audit_fetch({"tool_calls": calls, "gaps": gaps}, BY_CASE["M3"])
     assert {k: v for k, v in audit.items() if v} == expected
 
 
 def test_for_an_invoice_with_no_po_any_po_lookup_is_extra():
     inv = BY_CASE["M5"]["invoice"]
     calls = [f"get_supplier(abn='{inv['vendor_abn']}')", f"get_vendor_bill(bill_ref='{inv['invoice_number']}')", PO]
-    assert eval_odoo.audit_fetch({"tool_calls": calls}, inv) == {"missing": [], "skipped": [], "extra": [PO], "failed": []}
+    assert eval_odoo.audit_fetch({"tool_calls": calls}, BY_CASE["M5"]) == {"missing": [], "skipped": [], "extra": [PO], "failed": []}
 
 
 def test_the_two_prompts_are_reported_separately_and_side_by_side(odoo_mode, monkeypatch, tmp_path):
@@ -602,3 +610,99 @@ def test_the_two_prompts_are_reported_separately_and_side_by_side(odoo_mode, mon
     assert "- ODOO-023 (M3), run 1, correct. Extra or repeated lookups: list_open_bills(supplier='Moorabool')." in text
     assert "goal prompt" in (tmp_path / "claude-haiku-5-5-goal.md").read_text().splitlines()[0]
     assert eval_odoo.write_comparison("claude-haiku-5-5", fixtures[:1], tmp_path) is None  # different invoices
+
+
+# --- the four hard invoices: brand new, not in Odoo ---------------------------------------------------------
+
+def test_the_answer_key_has_the_hard_invoices_and_their_verdicts():
+    assert MANIFEST["new_invoices"] == json.loads(json.dumps(hard_invoices.manifest_entries()))
+    assert MANIFEST["counts"]["new_invoices"] == len(HARD) == 4
+    assert [(f["case_id"], f["expected_exception"], f["expected_approver"]) for f in HARD] == [
+        ("H1", "unknown_vendor", "AP Supervisor"), ("H2", "unknown_vendor", "AP Supervisor"),
+        ("H3", "po_not_found", "AP Officer"), ("H4", "po_other_supplier", "AP Supervisor")]
+    assert BY_CASE["H2"]["expected_details"] == {"lookalike_vendor": "V1001",
+                                                 "bank_details_change": "mentioned on invoice"}
+    for fx in HARD:
+        assert D(fx["invoice"]["total"]) < load_rules().auto_post_limit  # a miss would be paid with no human touch
+        assert is_valid_abn(fx["invoice"]["vendor_abn"])
+
+
+def test_the_hard_invoices_fit_the_seeded_odoo(toolbox):
+    assert eval_odoo.preflight(HARD, toolbox) == []
+    unbilled = {p["purchase_order"]: p for p in MANIFEST["unbilled_purchase_orders"]}
+    assert unbilled["P00026"]["supplier"]["vendor_id"] == "V1007" and unbilled["P00026"]["receipt_status"] == "full"
+
+
+def test_preflight_notices_when_a_hard_invoice_no_longer_fits(toolbox):
+    h3 = json.loads(json.dumps(BY_CASE["H3"]))
+    h3["invoice"]["po_number"] = "P00026"  # exists
+    h1 = json.loads(json.dumps(BY_CASE["H1"]))
+    h1["invoice"]["vendor_abn"] = BY_CASE["H3"]["invoice"]["vendor_abn"]  # a supplier that is in Odoo
+    assert eval_odoo.preflight([h3], toolbox) == ["HARD-03: P00026 should not exist."]
+    assert "expected []" in eval_odoo.preflight([h1], toolbox)[0]
+
+
+def test_the_full_name_of_the_lookalike_finds_nothing_but_a_shorter_one_does(toolbox):
+    assert toolbox.call("get_supplier", {"name": "Barwon Polymer Pty Ltd"}).data["matches"] == []
+    assert [m["code"] for m in toolbox.call("get_supplier", {"name": "Barwon Polymer"}).data["matches"]] == ["V1001"]
+
+
+def _searching(*names):
+    """An agent that looks up the ABN and invoice number, then searches by these names, one per turn."""
+    def policy(messages):
+        turn = len(messages) // 2
+        if turn == 0:
+            return diligent_agent(messages)
+        if turn <= len(names):
+            return response([tool_use("get_supplier", {"name": names[turn - 1]}, 50 + turn)])
+        return response([text_block("Done.")])
+    return FakeClaude(policy)
+
+
+@pytest.mark.parametrize("names,correct,reason", [
+    ((), False, "never searched Odoo by name"),
+    (("Barwon Polymer Pty Ltd",), False, "searched Odoo for 'Barwon Polymer Pty Ltd' and didn't find it"),
+    (("Barwon Polymer Pty Ltd", "Barwon"), True, None),
+])
+def test_the_lookalike_counts_only_if_the_real_supplier_was_found(odoo_mode, monkeypatch, names, correct, reason):
+    monkeypatch.setattr(gather_mod, "tool_turn", _searching(*names))
+    row = eval_odoo.run_invoice(BY_CASE["H2"])
+    assert row["got"] == ["unknown_vendor"] and row["route"] == "needs_approval"  # never paid, either way
+    assert row["correct"] is row["exact"] is correct
+    if reason:
+        assert row["stage"] == "tool use" and reason in row["reasons"][0] and row["wrong_reason"]
+        assert "(wrong reason)" in eval_odoo._cell(row)
+
+
+def test_a_missed_bank_notice_is_the_wrong_reason(odoo_mode, monkeypatch):
+    blind = {**BY_CASE["H2"]["invoice"], "remarks": None}
+    monkeypatch.setattr(graph_mod, "run_intake", lambda path, received=None: fake_result(extraction_from_truth(blind)))
+    row = eval_odoo.run_invoice(BY_CASE["H2"])
+    assert not row["correct"] and (row["stage"], row["reasons"]) == ("extraction", ["missed the notice of new bank details"])
+
+
+def test_the_right_verdict_sent_to_the_wrong_person_is_wrong():
+    match = {"exceptions": [{"type": "po_other_supplier", "details": {"po_number": "P00026", "po_supplier": "V1007"}}]}
+    h4 = BY_CASE["H4"]
+    assert eval_odoo.wrong_reasons(h4, match, "AP Supervisor", []) == []
+    assert eval_odoo.wrong_reasons(h4, match, "AP Officer", []) == [("routing", "sent to AP Officer, expected AP Supervisor")]
+
+
+def test_the_report_shows_the_hard_invoices_with_their_lookups(odoo_mode, monkeypatch, tmp_path):
+    for variant, policy in (("recipe", FakeClaude(diligent_agent)), ("goal", _searching())):
+        monkeypatch.setattr(gather_mod, "tool_turn", policy)
+        results = eval_odoo.run_eval(HARD, runs=2, workers=2, prompt=variant)
+        summary = eval_odoo.summarise(HARD, results, "claude-haiku-5-5", variant)
+        assert (summary["hard_correct_every_run"], summary["passed"]) == ((4, True) if variant == "recipe" else (3, False))
+        eval_odoo.write_report(summary, tmp_path)
+    text = eval_odoo.write_comparison("claude-haiku-5-5", HARD, tmp_path).read_text()
+    assert "| Hard invoices correct on every run | 4 of 4 | 3 of 4 |" in text
+    assert "| Unknown-supplier runs that searched by name, of 4 | 4 | 0 |" in text
+    assert "| goal | ✗ vendor not in master (wrong reason) | ✗ vendor not in master (wrong reason) |" in text
+    assert "get_purchase_order(po_ref='P00086') [nothing found]" in text
+    assert "**Wrong: missed the lookalike of V1001: never searched Odoo by name.**" in text
+    assert "| Runs with a failed lookup, of 8 | 0 | 0 |" in text
+
+
+def test_the_bar_allows_one_wrong_invoice_only_on_the_full_set():
+    assert [eval_odoo.min_correct(n) for n in (1, 4, 26, 27, 31)] == [1, 4, 26, 26, 30]

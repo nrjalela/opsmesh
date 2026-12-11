@@ -1,7 +1,7 @@
 """Run the invoice agent on every Odoo fixture and score its verdicts against the seed manifest.
 
     .venv/bin/python -m opsmesh.replay.eval_odoo --dry-run       # check Odoo, the fixtures and the key; spends nothing
-    .venv/bin/python -m opsmesh.replay.eval_odoo                 # 3 runs of all 27 invoices
+    .venv/bin/python -m opsmesh.replay.eval_odoo                 # 3 runs of all 31 invoices
     .venv/bin/python -m opsmesh.replay.eval_odoo --runs 1 --only ODOO-013 ODOO-023
     .venv/bin/python -m opsmesh.replay.eval_odoo --model claude-sonnet-5-5
     .venv/bin/python -m opsmesh.replay.eval_odoo --prompt-variant goal   # no lookup steps in the prompt
@@ -15,8 +15,10 @@ instead of failing every invoice.
 
 Each run checks the PDF as a pre-payment audit of the Odoo bill it was entered as. A verdict is
 correct when a planted mismatch is flagged with the expected exception type, or a clean bill or
-near miss is not flagged at all. With --runs N, an invoice counts as correct only if it is correct
-on every run. The pass bar: no missed mismatch, no flagged near miss, at least 26 of 27 correct.
+near miss is not flagged at all. The four hard invoices (scripts/hard_invoices.py) are brand new, so
+Odoo has no bill for them, and they also need the right reason and the right reviewer. With --runs N,
+an invoice counts as correct only if it is correct on every run. The pass bar: no missed mismatch
+(hard invoices included), no flagged near miss, and at most one invoice wrong on any run.
 
 --prompt-variant picks the prompt for the Odoo lookups (opsmesh/agents/gather.py): "recipe", the
 default, names the records to fetch; "goal" only says what the check must decide and lists the tools.
@@ -46,11 +48,17 @@ from opsmesh.agents.gather import DEFAULT_PROMPT, PROMPTS
 from opsmesh.agents.llm import access_problem, api_key_available, model_name, price_for
 from opsmesh.config import DATA_DIR, load_pricing
 from opsmesh.engine.matching import EXCEPTION_LABELS, ExceptionType
+from opsmesh.erp.odoo_master import ToolCall
 from opsmesh.replay.accuracy import score_invoice
 
 FIXTURE_DIR = DATA_DIR / "odoo" / "fixtures"
 EVAL_DIR = DATA_DIR / "odoo" / "eval"
-PASS_MIN_CORRECT = 26  # of 27; plus no missed mismatch and no flagged near miss
+FULL_SET = 27  # from this many invoices up, the bar allows one wrong; below it, none
+
+
+def min_correct(n: int) -> int:
+    """How many invoices must be right on every run. Missed mismatches and flagged near misses fail anyway."""
+    return n - 1 if n >= FULL_SET else n
 
 
 def label(exception: str | None) -> str:
@@ -63,8 +71,49 @@ def run_invoice(fixture: dict, folder: Path = FIXTURE_DIR, prompt: str = DEFAULT
     graph = graph_mod.build_graph()  # its own checkpointer, so runs can go in parallel
     state = graph_mod.start_run(
         graph, fixture["doc_id"], folder / fixture["file"], fixture["received_date"], source="odoo",
-        odoo_bill={"id": fixture["odoo_bill"]["id"], "name": fixture["odoo_bill"]["name"]}, gather_prompt=prompt)
+        odoo_bill={k: fixture["odoo_bill"][k] for k in ("id", "name")} if fixture["odoo_bill"] else None,
+        gather_prompt=prompt)
     return score(fixture, state)
+
+
+def wrong_reasons(fixture: dict, match: dict | None, approver: str | None, calls: list[ToolCall]) -> list[tuple[str, str]]:
+    """Where the reason or the reviewer differs from the answer key, as (stage, what's wrong).
+
+    Only the hard invoices have expected_details. None there means the engine must not report that detail.
+    """
+    wanted = fixture.get("expected_details")
+    exc = next((e for e in (match or {}).get("exceptions", []) if e["type"] == fixture["expected_exception"]), None)
+    if wanted is None or exc is None:
+        return []  # nothing extra to check, or the verdict itself is wrong
+    out = []
+    for key, want in wanted.items():
+        got = exc.get("details", {}).get(key)
+        if got == want:
+            continue
+        if key == "lookalike_vendor" and want:
+            searches = [c for c in calls if c.tool == "get_supplier" and not c.args.get("abn")]
+            found = any(s["code"] == want for c in searches if c.ok and c.data for s in c.data["matches"])
+            names = ", ".join(repr(c.args.get("name")) for c in searches)
+            if found:
+                out.append(("matching", f"found {want} by name but didn't report it as the supplier being imitated"))
+            else:
+                out.append(("tool use", f"missed the lookalike of {want}: " + (
+                    f"searched Odoo for {names} and didn't find it" if names else "never searched Odoo by name")))
+        elif key == "bank_details_change" and want:
+            out.append(("extraction", "missed the notice of new bank details"))
+        else:
+            out.append(("matching", f"{key} is {got!r}, expected {want!r}"))
+    if approver != fixture["expected_approver"]:
+        out.append(("routing", f"sent to {approver or 'nobody'}, expected {fixture['expected_approver']}"))
+    return out
+
+
+def _logged(call: ToolCall) -> str:
+    """One lookup as the report shows it, marked if it found nothing or failed."""
+    text = f"{call.tool}({', '.join(f'{k}={v!r}' for k, v in call.args.items())})"
+    if call.not_found or (call.ok and call.data and call.data.get("matches") == []):
+        return text + " [nothing found]"  # an answer, not a failure
+    return text if call.ok else text + " [error]"
 
 
 def score(fixture: dict, state: dict) -> dict:
@@ -72,10 +121,14 @@ def score(fixture: dict, state: dict) -> dict:
     match = state.get("match")
     got = sorted({e["type"] for e in match["exceptions"]}) if match else None
     expected = fixture["expected_exception"]
+    evidence = state.get("evidence") or {}
+    calls = [ToolCall.model_validate(c) for c in evidence.get("calls", [])]
+    route = state.get("route") or {}
+    wrong = wrong_reasons(fixture, match, route.get("approver"), calls)
     if got is None:
         correct = exact = False
     elif fixture["should_flag"]:
-        correct, exact = expected in got, got == [expected]
+        correct, exact = expected in got and not wrong, got == [expected] and not wrong
     else:
         correct = exact = got == []
 
@@ -83,7 +136,6 @@ def score(fixture: dict, state: dict) -> dict:
         f"{r['field']} read as {r['got']!r}, expected {r['expected']!r}"
         for r in score_invoice(state.get("extraction"), fixture["invoice"]) if not r["correct"]
     ]
-    evidence = state.get("evidence") or {}
     errors = state.get("errors") or []
     stage, reasons = None, []
     if not correct:
@@ -96,6 +148,8 @@ def score(fixture: dict, state: dict) -> dict:
             reasons = [f"didn't {g}" for g in evidence.get("gaps", [])] or [e for e in errors if e.startswith("Odoo")]
             if evidence.get("stop") == "turn_cap":
                 reasons.append(f"stopped at the {evidence.get('turns')}-turn limit")
+        elif wrong:
+            stage, reasons = wrong[0][0], [text for _, text in wrong]
         elif extraction_errors:
             stage, reasons = "extraction", extraction_errors
         else:
@@ -105,7 +159,6 @@ def score(fixture: dict, state: dict) -> dict:
     steps = state.get("steps") or []
     tokens = {k: sum(s.get(k, 0) for s in steps) for k in
               ("input_tokens", "cache_read_tokens", "cache_write_tokens", "output_tokens")}
-    calls = evidence.get("calls", [])
     return {
         "doc_id": fixture["doc_id"],
         "case_id": fixture["case_id"],
@@ -114,12 +167,13 @@ def score(fixture: dict, state: dict) -> dict:
         "got": got,
         "correct": correct,
         "exact": exact,
-        "route": (state.get("route") or {}).get("action"),
+        "wrong_reason": bool(wrong),
+        "route": route.get("action"),
+        "approver": route.get("approver"),
         "stage": stage,
         "reasons": reasons,
         "extraction_errors": extraction_errors,
-        "tool_calls": [f"{c['tool']}({', '.join(f'{k}={v!r}' for k, v in c['args'].items())})"
-                       + ("" if c["ok"] else " [error]") for c in calls],
+        "tool_calls": [_logged(c) for c in calls],
         "gaps": evidence.get("gaps", []),
         "turns": evidence.get("turns"),
         "tokens": tokens,
@@ -153,12 +207,14 @@ def summarise(fixtures: list[dict], results: list[list[dict]], model: str, promp
         rows = [run[i] for run in results]
         verdicts = {json.dumps(row["got"]) for row in rows}
         per_invoice.append({
-            "doc_id": fx["doc_id"], "case_id": fx["case_id"], "category": fx["category"], "ref": fx["odoo_bill"]["ref"],
+            "doc_id": fx["doc_id"], "case_id": fx["case_id"], "category": fx["category"],
+            "ref": fx["invoice"]["invoice_number"],
             "expected": fx["expected_exception"], "correct_every_run": all(row["correct"] for row in rows),
             "same_verdict_every_run": len(verdicts) == 1, "runs": rows,
             "mean_cost_usd": round(sum(row["cost_usd"] for row in rows) / runs, 6),
         })
-    mismatches = [p for p in per_invoice if p["category"] == "mismatch"]
+    hard = [p for p in per_invoice if p["category"] == "hard"]
+    mismatches = [p for p in per_invoice if p["category"] == "mismatch"] + hard
     near = [p for p in per_invoice if p["category"] == "near_miss_clean"]
     all_rows = [row for run in results for row in run]
     missed = [p["doc_id"] for p in mismatches if not p["correct_every_run"]]
@@ -179,9 +235,11 @@ def summarise(fixtures: list[dict], results: list[list[dict]], model: str, promp
         "exact_per_run": [sum(row["exact"] for row in run) for run in results],
         "correct_every_run": correct_all,
         "same_verdict_every_run": sum(p["same_verdict_every_run"] for p in per_invoice),
+        "hard_invoices": len(hard),
+        "hard_correct_every_run": sum(p["correct_every_run"] for p in hard),
         "missed_mismatches": missed,
         "flagged_near_misses": flagged_near,
-        "passed": not missed and not flagged_near and correct_all >= min(PASS_MIN_CORRECT, n),
+        "passed": not missed and not flagged_near and correct_all >= min_correct(n),
         "cost_usd_total": round(total_cost, 4),
         "cost_usd_per_invoice": round(total_cost / len(all_rows), 6) if all_rows else 0.0,
         "tokens_total": tokens,
@@ -197,7 +255,8 @@ def _cell(row: dict) -> str:
     mark = "✓" if row["correct"] else "✗"
     if row["got"] is None:
         return f"{mark} no verdict"
-    return f"{mark} " + (", ".join(label(t) for t in row["got"]) or "not flagged")
+    return f"{mark} " + (", ".join(label(t) for t in row["got"]) or "not flagged") + (
+        " (wrong reason)" if row.get("wrong_reason") else "")
 
 
 def report_markdown(s: dict) -> str:
@@ -208,8 +267,8 @@ def report_markdown(s: dict) -> str:
     lines = [
         f"# Invoice agent eval: {s['model']}" + ("" if variant == DEFAULT_PROMPT else f", {variant} prompt"),
         "",
-        f"Run on {s['date']} against the local Odoo: {n} supplier invoice PDFs for the seeded vendor bills, "
-        f"{runs} run{'s' if runs != 1 else ''} each. Each run is a pre-payment check of the Odoo bill: Claude reads "
+        f"Run on {s['date']} against the local Odoo: {n} supplier invoice PDFs, "
+        f"{runs} run{'s' if runs != 1 else ''} each. Each run is a pre-payment check: Claude reads "
         "the PDF, fetches the supplier, PO, receipts and earlier bills through the Odoo MCP server, and the "
         "deterministic three-way match decides. The answer key is data/odoo/seed_manifest.json.",
         "",
@@ -217,9 +276,11 @@ def report_markdown(s: dict) -> str:
         "",
         "| Measure | Result | Bar |",
         "|---|---|---|",
-        f"| Correct on every run | {s['correct_every_run']} of {n} | at least {min(PASS_MIN_CORRECT, n)} |",
-        f"| Planted mismatches missed (any run) | {len(s['missed_mismatches'])} | 0 |",
+        f"| Correct on every run | {s['correct_every_run']} of {n} | at least {min_correct(n)} |",
+        f"| Mismatches missed, hard invoices included (any run) | {len(s['missed_mismatches'])} | 0 |",
         f"| Near misses flagged (any run) | {len(s['flagged_near_misses'])} | 0 |",
+        *([f"| Hard invoices correct on every run | {s['hard_correct_every_run']} of {s['hard_invoices']} | "
+           f"{s['hard_invoices']} |"] if s["hard_invoices"] else []),
         f"| Correct per run | {', '.join(str(c) for c in s['correct_per_run'])} of {n} | |",
         f"| Exactly the expected exception, per run | {', '.join(str(c) for c in s['exact_per_run'])} of {n} | |",
         f"| Same verdict on every run | {s['same_verdict_every_run']} of {n} | |",
@@ -285,7 +346,7 @@ def _digits(value: object) -> str:
 
 def _call_key(call: str) -> tuple[str, str]:
     """A logged call such as "get_receipts(po_ref='P00020')" as (tool, what it looked up)."""
-    node = ast.parse(call.removesuffix(" [error]"), mode="eval").body
+    node = ast.parse(re.sub(r" \[(error|nothing found)\]$", "", call), mode="eval").body
     assert isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
     tool, args = node.func.id, {k.arg: ast.literal_eval(k.value) for k in node.keywords}
     if tool in PO_TOOLS:
@@ -297,13 +358,21 @@ def _call_key(call: str) -> tuple[str, str]:
     return tool, json.dumps(args, sort_keys=True)
 
 
-def audit_fetch(row: dict, invoice: dict) -> dict[str, list[str]]:
+def name_searches(row: dict) -> list[str]:
+    return [c for c in row["tool_calls"] if c.startswith("get_supplier(") and "abn=" not in c]
+
+
+def audit_fetch(row: dict, fixture: dict) -> dict[str, list[str]]:
     """One run's lookups against the records this invoice's match can use.
 
     missing: the match needed it, so the invoice went to a person. skipped: not fetched, and not needed
     (receipts for a freight PO, say). extra: another record, or the same one again. failed: the tool
-    returned an error, "not found" included.
+    returned an error; "nothing found" is an answer, so it doesn't count. Searching by name is useful, not
+    extra, when the supplier's ABN isn't in Odoo.
     """
+    invoice = fixture["invoice"]
+    unknown_supplier = fixture["expected_exception"] == ExceptionType.UNKNOWN_VENDOR.value
+    by_name = name_searches(row) if unknown_supplier else []
     usable = {("get_supplier", _digits(invoice["vendor_abn"])),
               ("get_vendor_bill", invoice["invoice_number"].strip().upper())}
     if invoice["po_number"]:
@@ -312,7 +381,7 @@ def audit_fetch(row: dict, invoice: dict) -> dict[str, list[str]]:
     extra = []
     for call in row["tool_calls"]:
         key = _call_key(call)
-        if key not in usable or key in seen:
+        if (key not in usable and call not in by_name) or key in seen:
             extra.append(call)
         seen.add(key)
     missing = row.get("gaps", [])
@@ -322,7 +391,9 @@ def audit_fetch(row: dict, invoice: dict) -> dict[str, list[str]]:
 
 def comparison_markdown(recipe: dict, goal: dict, fixtures: list[dict]) -> str:
     """Both prompts side by side, then every run whose lookups differed from what the match can use."""
-    invoices = {fx["doc_id"]: fx["invoice"] for fx in fixtures}
+    invoices = {fx["doc_id"]: fx for fx in fixtures}
+    unknown = {fx["doc_id"] for fx in fixtures if fx["expected_exception"] == ExceptionType.UNKNOWN_VENDOR.value}
+    hard = [fx for fx in fixtures if fx["category"] == "hard"]
     audits = {}
     for name, s in (("recipe", recipe), ("goal", goal)):
         audits[name] = [(inv, r + 1, row, audit_fetch(row, invoices[inv["doc_id"]]))
@@ -353,8 +424,12 @@ def comparison_markdown(recipe: dict, goal: dict, fixtures: list[dict]) -> str:
         line("Result", lambda _, s: "PASS" if s["passed"] else "FAIL"),
         line("Correct on every run", lambda _, s: f"{s['correct_every_run']} of {n}"),
         line("Correct per run", lambda _, s: ", ".join(map(str, s["correct_per_run"]))),
-        line("Planted mismatches missed (any run)", lambda _, s: str(len(s["missed_mismatches"]))),
+        line("Mismatches missed, hard invoices included (any run)", lambda _, s: str(len(s["missed_mismatches"]))),
         line("Near misses flagged (any run)", lambda _, s: str(len(s["flagged_near_misses"]))),
+        *([line("Hard invoices correct on every run", lambda _, s: f"{s['hard_correct_every_run']} of {len(hard)}")]
+          if hard else []),
+        *([line(f"Unknown-supplier runs that searched by name, of {len(unknown) * goal['runs']}", lambda v, _: str(sum(
+            bool(name_searches(row)) for inv, _, row, _ in audits[v] if inv["doc_id"] in unknown)))] if unknown else []),
         line("Tool calls per invoice (mean)", lambda v, _: f"{mean(v, lambda row: len(row['tool_calls'])):.2f}"),
         line("Claude turns per invoice (mean)", lambda v, _: f"{mean(v, lambda row: row['turns'] or 0):.2f}"),
         line("Cost per invoice (mean)", lambda _, s: f"${s['cost_usd_per_invoice']:.4f}"),
@@ -364,6 +439,24 @@ def comparison_markdown(recipe: dict, goal: dict, fixtures: list[dict]) -> str:
         line(f"Runs that skipped a record the match didn't need, of {total}", lambda v, _: str(count(v, "skipped"))),
         line(f"Runs with a failed lookup, of {total}", lambda v, _: str(count(v, "failed"))),
     ]
+    if hard:
+        runs = range(goal["runs"])
+        lines += ["", "## The hard invoices", "", "Correct means the right verdict, for the right reason, sent to the right "
+                  "person.", "", "| Invoice | Expected | Prompt | " + " | ".join(f"Run {r + 1}" for r in runs) + " |",
+                  "|" + "---|" * (3 + len(runs))]
+        for fx in hard:
+            for name, s in (("recipe", recipe), ("goal", goal)):
+                inv = next(i for i in s["per_invoice"] if i["doc_id"] == fx["doc_id"])
+                cells = " | ".join(_cell(row) for row in inv["runs"])
+                lines.append(f"| {fx['doc_id']} ({fx['case_id']}) {fx['supplier']['name']} | "
+                             f"{label(fx['expected_exception'])}: {fx['reason']} To {fx['expected_approver']}. | {name} | {cells} |")
+        lines += ["", "What Claude looked up on each of them:", ""]
+        for fx in hard:
+            for name in ("recipe", "goal"):
+                for inv, r, row, _ in audits[name]:
+                    if inv["doc_id"] == fx["doc_id"]:
+                        wrong = "" if row["correct"] else f" **Wrong: {'; '.join(row['reasons'])}.**"
+                        lines.append(f"- {fx['doc_id']}, {name}, run {r}: {', '.join(row['tool_calls'])}.{wrong}")
     titles = {"missing": "Fetched too little", "extra": "Extra or repeated lookups",
               "skipped": "Skipped, not needed", "failed": "Failed lookups"}
     for name in ("goal", "recipe"):
@@ -395,12 +488,33 @@ def write_comparison(model: str, fixtures: list[dict], folder: Path = EVAL_DIR) 
 
 # --- checks before spending -------------------------------------------------------------------------
 
+def _preflight_new(fx: dict, toolbox) -> list[str]:
+    """A hard invoice must not be in Odoo, and its supplier and PO must be as the answer key says."""
+    inv, problems = fx["invoice"], []
+    if not toolbox.call("get_vendor_bill", {"bill_ref": inv["invoice_number"]}).not_found:
+        problems.append(f"{fx['doc_id']}: {inv['invoice_number']} should not be in Odoo, or the lookup failed.")
+    supplier = toolbox.call("get_supplier", {"abn": inv["vendor_abn"]})
+    codes = [m["code"] for m in supplier.data["matches"]] if supplier.ok else None
+    want = [fx["supplier"]["vendor_id"]] if fx["supplier"]["vendor_id"] else []
+    if codes != want:
+        problems.append(f"{fx['doc_id']}: ABN {inv['vendor_abn']} finds {codes} in Odoo, expected {want}.")
+    if inv["po_number"]:
+        po = toolbox.call("get_purchase_order", {"po_ref": inv["po_number"]})
+        owner = fx["expected_details"].get("po_supplier")
+        if not (po.ok and po.data["supplier"]["code"] == owner if owner else po.not_found):
+            problems.append(f"{fx['doc_id']}: {inv['po_number']} should " + (f"belong to {owner}." if owner else "not exist."))
+    return problems
+
+
 def preflight(fixtures: list[dict], toolbox, folder: Path = FIXTURE_DIR) -> list[str]:
     """Every fixture's PDF exists and its bill is in Odoo with the same total. Uses the agent login; no Claude."""
     problems = []
     for fx in fixtures:
         if not (folder / fx["file"]).exists():
             problems.append(f"{fx['file']} is missing: run python -m scripts.make_odoo_fixtures")
+            continue
+        if fx["odoo_bill"] is None:
+            problems += _preflight_new(fx, toolbox)
             continue
         found = toolbox.call("get_vendor_bill", {"bill_ref": fx["odoo_bill"]["ref"]})
         if not found.ok:

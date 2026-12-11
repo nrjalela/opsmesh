@@ -8,6 +8,7 @@ from decimal import Decimal as D
 import pytest
 
 from opsmesh.config import load_tolerances
+from opsmesh.engine.master import name_similarity
 from opsmesh.engine.matching import ExceptionType as E
 from opsmesh.engine.matching import match_invoice, normalise_invoice_number
 from opsmesh.engine.models import POLine, PurchaseOrder, Vendor
@@ -189,6 +190,34 @@ def test_lookalike_vendor_with_bank_change_is_flagged(tol):
     assert "impersonation" in exc.message
 
 
+@pytest.mark.parametrize("name,similarity,lookalike", [
+    ("Test Resin Pty Ltd", "0.952", True),  # one letter missing
+    ("Tst Resin Pty Ltd", "0.900", True),  # exactly at the limit
+    ("Tst Rein Pty Ltd", "0.842", False),  # just below it: an ordinary unknown supplier
+    ("New Co Pty Ltd", None, False),
+])
+def test_near_identical_name_with_another_abn_is_a_lookalike(tol, name, similarity, lookalike):
+    if similarity:
+        assert name_similarity(name, VENDOR.name) == D(similarity)
+    r = match_invoice(invoice([("RES-A", 10, None)], abn=UNKNOWN_ABN, name=name), master(), tol)
+    assert types(r) == [E.UNKNOWN_VENDOR]  # held either way; what changes is the warning
+    exc = r.exceptions[0]
+    assert (exc.details.get("lookalike_vendor") == "V1") is lookalike
+    assert ("impersonation" in exc.message) is lookalike
+    assert "bank_details_change" not in exc.details
+
+
+def test_the_lookalike_limit_comes_from_config(tol):
+    strict = tol.model_copy(update={"vendors": tol.vendors.model_copy(update={"lookalike_similarity": D("0.96")})})
+    inv = invoice([("RES-A", 10, None)], abn=UNKNOWN_ABN, name="Test Resin Pty Ltd")
+    assert "lookalike_vendor" in match_invoice(inv, master(), tol).exceptions[0].details
+    assert "lookalike_vendor" not in match_invoice(inv, master(), strict).exceptions[0].details
+
+
+def test_a_known_abn_is_never_a_lookalike(tol):
+    assert match_invoice(invoice([("RES-A", 10, None)], name="Test Resin Pty Ltd"), master(), tol).is_clean
+
+
 def test_abn_failing_checksum_is_called_out(tol):
     r = match_invoice(invoice([("RES-A", 10, None)], abn="12345678901", name="Nobody"), master(), tol)
     assert r.exceptions[0].details["abn_checksum"] == "fails"
@@ -244,6 +273,7 @@ def test_no_po_number(tol):
 def test_po_does_not_exist(tol):
     r = match_invoice(invoice([("RES-A", 10, None)], po="4599999999"), master(), tol)
     assert types(r) == [E.PO_NOT_FOUND]
+    assert r.exceptions[0].details == {"po_number": "4599999999"}
 
 
 def test_po_belongs_to_another_vendor(tol):
@@ -251,8 +281,11 @@ def test_po_belongs_to_another_vendor(tol):
                              lines=[POLine(line_no=10, item_code="X", description="X", quantity=D(1), uom="ea",
                                            unit_price=D(1))])
     r = match_invoice(invoice([("RES-A", 10, None)], po="4500000002"), master(extra_pos=[other_po]), tol)
-    assert types(r) == [E.PO_NOT_FOUND]
-    assert OTHER_VENDOR.name in r.exceptions[0].message
+    assert types(r) == [E.PO_OTHER_SUPPLIER]  # its own reason, not "PO not found"
+    exc = r.exceptions[0]
+    assert exc.type.label == "PO belongs to a different supplier"
+    assert exc.details == {"po_number": "4500000002", "po_supplier": "V2"}
+    assert OTHER_VENDOR.name in exc.message and VENDOR.name in exc.message
 
 
 def test_line_not_on_po(tol):

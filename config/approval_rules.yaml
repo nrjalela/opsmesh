@@ -25,7 +25,8 @@ exception_approvers:
   missing_goods_receipt: AP Officer
   gst_error: AP Officer
   unknown_vendor: AP Supervisor       # onboarding or possible fraud
-  po_not_found: AP Officer
+  po_not_found: AP Officer            # usually a missing or mistyped PO number
+  po_other_supplier: AP Supervisor    # a real PO, raised with someone else: possible fraud, not a typo
   line_not_on_po: AP Officer
   over_po_quantity: AP Officer
   invoice_math: AP Officer

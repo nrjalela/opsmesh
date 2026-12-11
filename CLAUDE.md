@@ -35,9 +35,10 @@ config/           tolerances.yaml, approval_rules.yaml, company.yaml, model_pric
 data/master/      ERP-shaped JSON: vendors, purchase_orders, goods_receipts, ap_ledger
 data/invoices/    40 generated PDFs + index.json;  data/replays/  recorded runs
 scripts/          utilities run as modules: check_model, seed_odoo (XML-RPC seed of the local Odoo),
-                  make_odoo_fixtures (a supplier invoice PDF per seeded bill)
+                  hard_invoices (four invoices that aren't in Odoo, and their answer key),
+                  make_odoo_fixtures (a supplier invoice PDF per seeded bill and hard invoice)
 docker-compose.yml, docker/odoo/   local Odoo 20 Community (pinned image) + Postgres 17
-data/odoo/        seed_manifest.json (planted mismatches and near misses, the answer key), fixtures/ (27 PDFs +
+data/odoo/        seed_manifest.json (planted mismatches and near misses, new_invoices for the hard ones; the answer key), fixtures/ (31 PDFs +
                   index.json), eval/ (<model>.md results table and <model>.json detail; <model>-goal.* for the
                   goal prompt; <model>-prompt-variants.md compares the two)
 tests/            pytest; builders.py and fakes.py (incl. FakeClaude for tool-use turns) let the whole graph run offline;
@@ -63,6 +64,7 @@ docker compose up -d                             # local Odoo 20 Community + Pos
 .venv/bin/python -m scripts.seed_odoo --agent-user  # create/refresh only the OpsMesh Agent login
 .venv/bin/python -m opsmesh.mcp.odoo_server     # the MCP server (stdio); Claude Code starts it from .mcp.json
 OPSMESH_ODOO_TESTS=1 .venv/bin/python -m pytest -m odoo  # end-to-end MCP + invoice-agent tests against the local Odoo
+.venv/bin/python -m scripts.hard_invoices       # rewrite new_invoices in seed_manifest.json (no Odoo needed)
 .venv/bin/python -m scripts.make_odoo_fixtures  # rebuild data/odoo/fixtures (seeded, byte-identical)
 .venv/bin/python -m opsmesh.replay.eval_odoo --dry-run   # check Odoo, fixtures and API key, no spend
 .venv/bin/python -m opsmesh.replay.eval_odoo [--runs 3] [--model M] [--prompt-variant recipe|goal]  # paid eval; ask the user before running
@@ -85,7 +87,9 @@ Secrets go in `.env` (copy `.env.example`): `ANTHROPIC_API_KEY`, `OPSMESH_MODEL`
 - **Tests run offline.** CI has no API key: use `tests/fakes.py` stand-ins for Claude calls, and `tests/builders.py` for records. Cover both sides of every tolerance.
 - **Odoo.** Talk to it over XML-RPC with the stdlib through `opsmesh.erp.odoo_client.OdooClient`. Keep pure planning separate from Odoo calls so tests run without Docker. Odoo image tags are pinned to exact builds; XML-RPC is deprecated upstream (removal planned for Odoo 22).
 - **The invoice agent only reads Odoo.** In Odoo mode (`start_run(..., source="odoo")`) Claude is offered the MCP tools the server marks read-only, never `create_draft_bill`; "post" means "cleared for payment" in the run log, with no Odoo write. Code (`evidence_gaps`) decides whether enough was fetched; a gap sends the invoice to a person rather than backfilling the fetch. Each fixture run names its Odoo bill, and only bills with a lower Odoo id count as earlier bills.
-- **Gather prompts.** `gather.PROMPTS` has "recipe" (default, names the records to fetch) and "goal" (what the check must decide, no steps). A test pins the recipe text by hash because the committed results belong to it: change the prompt and the eval has to be run again.
+- **Gather prompts.** `gather.PROMPTS` has "recipe" (default, names the records to fetch) and "goal" (what the check must decide, no steps). Tests pin both texts by hash because the committed results belong to them: change a prompt and the eval has to be run again.
+- **Exception types.** Every `ExceptionType` needs a label, an owner and a rule in `config/approval_rules.yaml` (a test checks). "PO belongs to a different supplier" (`po_other_supplier`) is a fraud signal and goes to the AP Supervisor; "PO missing or not found" stays with the AP Officer. The lookalike-name limit is `vendors.lookalike_similarity` in `config/tolerances.yaml`.
+- **Hard invoices** (`scripts/hard_invoices.py`) aren't in Odoo, so `odoo_bill` is null in their fixtures. They're scored on the reason (`expected_details`) and the reviewer as well as the verdict. Commit expected verdicts before running a paid eval, and don't tune prompts to the results.
 - **Agents get Odoo only through the MCP server, under `agent_policy`.** It allows reads on an explicit model list and one write: `create` on `account.move` with `move_type='in_invoice'` and no status/auto-post/payment fields. Never post, confirm, validate, write, unlink or pay on the agent's behalf. A new tool that needs another call means widening the allowlist deliberately, with a test for both the allowed and the refused case. Tool errors are `OdooError` messages raised as `ToolError`, never tracebacks.
 - **The agent logs in as "OpsMesh Agent"** (not admin), so its records carry an audit trail. Its Odoo rights alone could post bills; the allowlist is the control that keeps it to drafts. Deleting is blocked in Odoo too: an `ir.access` restriction on `account.move` scoped to the "OpsMesh Agent: no deleting" group (set up by `seed_odoo`). Odoo 20 replaced `ir.model.access`/`ir.rule` with `ir.access`: group permissions are OR-ed, restrictions (no group) are AND-ed for every user. Tests and scripts clean up as admin, never as the agent.
 - **Dependencies are pinned exactly** (`pkg==x.y.z`); add new ones to the right requirements file.

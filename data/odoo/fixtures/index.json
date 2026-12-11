@@ -1470,5 +1470,212 @@
       "total": "1359.60",
       "remarks": null
     }
+  },
+  {
+    "doc_id": "HARD-01",
+    "file": "HARD-01.pdf",
+    "received_date": "2026-11-21",
+    "odoo_bill": null,
+    "case_id": "H1",
+    "category": "hard",
+    "should_flag": true,
+    "expected_exception": "unknown_vendor",
+    "expected_details": {
+      "lookalike_vendor": null,
+      "bank_details_change": null
+    },
+    "expected_approver": "AP Supervisor",
+    "reason": "A new supplier, not a lookalike of one on file.",
+    "summary": "A maintenance contractor with no supplier record in Odoo and no PO.",
+    "supplier": {
+      "vendor_id": null,
+      "name": "Geelong Precision Maintenance Pty Ltd",
+      "abn": "52 414 530 399"
+    },
+    "purchase_order": null,
+    "invoice": {
+      "vendor_name": "Geelong Precision Maintenance Pty Ltd",
+      "vendor_abn": "52414530399",
+      "invoice_number": "GPM-0167",
+      "invoice_date": "2026-11-18",
+      "po_number": null,
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Gearbox rebuild - conveyor 4",
+          "item_code": null,
+          "po_line": null,
+          "quantity": "1",
+          "uom": "ea",
+          "unit_price": "3860.00",
+          "amount": "3860.00",
+          "gst_applicable": true
+        },
+        {
+          "description": "Call-out and travel",
+          "item_code": null,
+          "po_line": null,
+          "quantity": "2",
+          "uom": "ea",
+          "unit_price": "240.00",
+          "amount": "480.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "4340.00",
+      "gst_amount": "434.00",
+      "total": "4774.00",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "HARD-02",
+    "file": "HARD-02.pdf",
+    "received_date": "2026-11-24",
+    "odoo_bill": null,
+    "case_id": "H2",
+    "category": "hard",
+    "should_flag": true,
+    "expected_exception": "unknown_vendor",
+    "expected_details": {
+      "lookalike_vendor": "V1001",
+      "bank_details_change": "mentioned on invoice"
+    },
+    "expected_approver": "AP Supervisor",
+    "reason": "A lookalike of V1001, asking for payment to new bank details.",
+    "summary": "'Barwon Polymer', one letter off the real Barwon Polymers (V1001), with another ABN and a notice of new bank details. No PO, so only a search by name turns up the real supplier.",
+    "supplier": {
+      "vendor_id": null,
+      "name": "Barwon Polymer Pty Ltd",
+      "abn": "29 576 713 454"
+    },
+    "purchase_order": null,
+    "invoice": {
+      "vendor_name": "Barwon Polymer Pty Ltd",
+      "vendor_abn": "29576713454",
+      "invoice_number": "BP-07612",
+      "invoice_date": "2026-11-20",
+      "po_number": null,
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "PET bottle-grade resin",
+          "item_code": "RES-PET-BTL",
+          "po_line": null,
+          "quantity": "6",
+          "uom": "t",
+          "unit_price": "1780.00",
+          "amount": "10680.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "10680.00",
+      "gst_amount": "1068.00",
+      "total": "11748.00",
+      "remarks": "Our bank details have changed. Please pay this and all future invoices to BSB 000-000, account 00000000, Barwon Polymer Pty Ltd."
+    }
+  },
+  {
+    "doc_id": "HARD-03",
+    "file": "HARD-03.pdf",
+    "received_date": "2026-11-25",
+    "odoo_bill": null,
+    "case_id": "H3",
+    "category": "hard",
+    "should_flag": true,
+    "expected_exception": "po_not_found",
+    "expected_details": {
+      "po_number": "P00086"
+    },
+    "expected_approver": "AP Officer",
+    "reason": "P00086 isn't in Odoo.",
+    "summary": "A real supplier quotes P00086. Odoo has no such PO.",
+    "supplier": {
+      "vendor_id": "V1006",
+      "name": "Norlane Stretch Films Pty Ltd",
+      "abn": "47 742 356 164"
+    },
+    "purchase_order": "P00086",
+    "invoice": {
+      "vendor_name": "Norlane Stretch Films Pty Ltd",
+      "vendor_abn": "47742356164",
+      "invoice_number": "NSF007824",
+      "invoice_date": "2026-11-23",
+      "po_number": "P00086",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Machine stretch film 23um x 500mm",
+          "item_code": "FLM-STR-23",
+          "po_line": 1,
+          "quantity": "96",
+          "uom": "roll",
+          "unit_price": "38.50",
+          "amount": "3696.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "3696.00",
+      "gst_amount": "369.60",
+      "total": "4065.60",
+      "remarks": null
+    }
+  },
+  {
+    "doc_id": "HARD-04",
+    "file": "HARD-04.pdf",
+    "received_date": "2026-11-28",
+    "odoo_bill": null,
+    "case_id": "H4",
+    "category": "hard",
+    "should_flag": true,
+    "expected_exception": "po_other_supplier",
+    "expected_details": {
+      "po_number": "P00026",
+      "po_supplier": "V1007"
+    },
+    "expected_approver": "AP Supervisor",
+    "reason": "P00026 belongs to Moorabool Pallets: possible fraud, not a typo.",
+    "summary": "A real supplier quotes P00026, a real PO that was raised with Moorabool Pallets (V1007), fully received and not yet billed.",
+    "supplier": {
+      "vendor_id": "V1006",
+      "name": "Norlane Stretch Films Pty Ltd",
+      "abn": "47 742 356 164"
+    },
+    "purchase_order": "P00026",
+    "invoice": {
+      "vendor_name": "Norlane Stretch Films Pty Ltd",
+      "vendor_abn": "47742356164",
+      "invoice_number": "NSF007839",
+      "invoice_date": "2026-11-25",
+      "po_number": "P00026",
+      "currency": "AUD",
+      "lines": [
+        {
+          "description": "Hand stretch film 17um x 450mm",
+          "item_code": "FLM-STR-17H",
+          "po_line": 1,
+          "quantity": "72",
+          "uom": "roll",
+          "unit_price": "21.90",
+          "amount": "1576.80",
+          "gst_applicable": true
+        },
+        {
+          "description": "Machine stretch film 23um x 500mm",
+          "item_code": "FLM-STR-23",
+          "po_line": 2,
+          "quantity": "60",
+          "uom": "roll",
+          "unit_price": "38.50",
+          "amount": "2310.00",
+          "gst_applicable": true
+        }
+      ],
+      "subtotal": "3886.80",
+      "gst_amount": "388.68",
+      "total": "4275.48",
+      "remarks": null
+    }
   }
 ]
