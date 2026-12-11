@@ -302,7 +302,24 @@ The 27 test invoices are in [data/odoo/fixtures/](data/odoo/fixtures): one suppl
 - **Failures** are labelled by stage: reading the PDF (which field was misread), tool use (what wasn't fetched), the model declining, or matching.
 - **Output.** A results table in `data/odoo/eval/<model>.md` (accuracy, cost per invoice, tokens, failures with reasons) and every run in detail in `<model>.json`.
 
-The plan is to start with the cheapest model, Claude Haiku 5.5, and move up only if it fails the bar.
+**Result: Claude Haiku 5.5, the cheapest model, passes.** It ran on 11 December 2026, 81 invoice runs in all. No bigger model was needed.
+
+| Measure | Haiku 5.5 | Bar |
+|---|---|---|
+| Correct on every run | 27 of 27 | at least 26 |
+| Correct per run | 27, 27, 27 | |
+| Planted mismatches missed | 0 | 0 |
+| Near misses wrongly flagged | 0 | 0 |
+| API cost per invoice | $0.0016 | |
+| API cost, all 81 runs | $0.13 | |
+
+Every invoice and every run is in [data/odoo/eval/claude-haiku-5-5.md](data/odoo/eval/claude-haiku-5-5.md).
+
+**What this score doesn't show.**
+
+- **Explanations aren't scored.** The eval checks the verdict, not what Claude writes about a mismatch. If the explanation step failed, the invoice would still count as correct, and the report wouldn't say so.
+- **The lookups follow a recipe.** The prompt tells Claude which records to fetch. The score shows it follows those steps reliably, not that it works them out itself.
+- **The PDFs are easy.** They're clean, computer-generated files in four layouts. Scans and phone photos would be harder.
 
 **Offline proof of the code half.** The tests run all 27 fixtures through the real graph, the real MCP client and server, and the real match engine, on an in-memory Odoo built from the seed plan ([tests/seeded_odoo.py](tests/seeded_odoo.py)). Only Claude is scripted. All 9 planted cases come out right. `OPSMESH_ODOO_TESTS=1 .venv/bin/python -m pytest -m odoo` runs the same check against the real local Odoo.
 
