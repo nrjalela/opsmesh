@@ -311,16 +311,17 @@ The expected verdicts were committed before the eval was run. All four are under
 - **Failures** are labelled by stage: reading the PDF (which field was misread), tool use (what wasn't fetched), the model declining, or matching.
 - **Output.** A results table in `data/odoo/eval/<model>.md` (accuracy, cost per invoice, tokens, failures with reasons) and every run in detail in `<model>.json`.
 
-**Result: Claude Haiku 5.5, the cheapest model, passes.** It ran on 11 December 2026, 81 invoice runs in all. No bigger model was needed.
+**Result: Claude Haiku 5.5, the cheapest model, passes with the default prompt.** It ran on 11 December 2026, 93 invoice runs in all. No bigger model was needed.
 
 | Measure | Haiku 5.5 | Bar |
 |---|---|---|
-| Correct on every run | 27 of 27 | at least 26 |
-| Correct per run | 27, 27, 27 | |
-| Planted mismatches missed | 0 | 0 |
+| Correct on every run | 31 of 31 | at least 30 |
+| Correct per run | 31, 31, 31 | |
+| Hard invoices correct on every run | 4 of 4 | 4 |
+| Mismatches missed, hard invoices included | 0 | 0 |
 | Near misses wrongly flagged | 0 | 0 |
-| API cost per invoice | $0.0016 | |
-| API cost, all 81 runs | $0.13 | |
+| API cost per invoice | $0.0017 | |
+| API cost, all 93 runs | $0.15 | |
 
 Every invoice and every run is in [data/odoo/eval/claude-haiku-5-5.md](data/odoo/eval/claude-haiku-5-5.md).
 
@@ -328,28 +329,34 @@ Every invoice and every run is in [data/odoo/eval/claude-haiku-5-5.md](data/odoo
 
 - **Explanations aren't scored.** The eval checks the verdict, not what Claude writes about a mismatch. If the explanation step failed, the invoice would still count as correct, and the report wouldn't say so.
 - **The lookups follow a recipe.** The prompt tells Claude which records to fetch. The score shows it follows those steps reliably, not that it works them out itself. The experiment below tests that.
+- **The bank notice isn't read every time.** The experiment below uses the same step to read the PDFs, and there it missed H2's notice on one run of three. So 31 of 31 here doesn't mean that notice will always be caught.
+- **The lookalike is an easy one to find.** "Barwon Polymer" is part of the real name, so Odoo's name search finds it. See the known limits.
 - **The PDFs are easy.** They're clean, computer-generated files in four layouts. Scans and phone photos would be harder.
 
 ### Experiment: does Claude need the recipe?
 
 A second prompt, "goal", takes the steps out. It only says what a pre-payment check must decide (is this a supplier we know, has it been billed already, did we order it at this price, did we receive it) and lists the tools. Claude works out what to fetch. The code check stays: if a record the match needs is missing, the invoice goes to a person and counts as a failure.
 
-| Haiku 5.5, 27 invoices, 3 runs each | Recipe | Goal |
+| Haiku 5.5, 31 invoices, 3 runs each | Recipe | Goal |
 |---|---|---|
-| Correct on every run | 27 of 27 | 27 of 27 |
-| Correct per run | 27, 27, 27 | 27, 27, 27 |
-| Tool calls per invoice | 4.89 | 4.93 |
-| Claude turns per invoice | 2.84 | 2.00 |
-| API cost per invoice | $0.0016 | $0.0016 |
-| Runs that fetched too little, of 81 | 0 | 0 |
-| Runs with an extra lookup, of 81 | 0 | 3 |
+| Result against the pass bar | Pass | **Fail** |
+| Correct on every run | 31 of 31 | 30 of 31 |
+| Correct per run | 31, 31, 31 | 31, 30, 31 |
+| Hard invoices correct on every run | 4 of 4 | 3 of 4 |
+| Unknown-supplier runs that searched by name, of 6 | 6 | 6 |
+| Tool calls per invoice | 4.77 | 4.99 |
+| Claude turns per invoice | 2.91 | 2.15 |
+| API cost per invoice | $0.0017 | $0.0017 |
+| Runs that fetched too little, of 93 | 0 | 0 |
+| Runs with an extra lookup, of 93 | 0 | 15 |
 
-On these invoices Claude didn't need the recipe. It fetched the same records without being told, in one round instead of two. The only difference was the invoice with no PO (M5): on all three runs it also listed the supplier's open bills, which did no harm. Every run is in [claude-haiku-5-5-prompt-variants.md](data/odoo/eval/claude-haiku-5-5-prompt-variants.md).
+**The goal prompt fails the bar, but not because of its lookups.** The one wrong answer was H2, the lookalike, on run 2. Claude found the real supplier, and the invoice was held for the AP Supervisor with the impersonation warning. What was missing was the second half of the reason: the notice of new bank details. That notice is read from the PDF before any Odoo lookup, by a step that is the same for both prompts. So this one miss isn't evidence that the recipe is better. The run didn't save the text Claude read there, so it isn't known whether it skipped the notice or reworded it.
 
-The recipe is still the default, for two reasons:
+**On the lookups, the goal prompt held up.** It fetched everything the match needed on all 93 runs, including the search by name on both unknown suppliers. Its extra lookups were all the same kind: listing a supplier's open bills, on M5 and the four hard invoices. They did no harm. For the suppliers that aren't in Odoo, that lookup came back as "no supplier matches", which the report counts as a failed lookup (6 runs).
 
-- **The hard cases aren't in the test set.** No test invoice comes from an unknown supplier or quotes a PO that isn't in Odoo. That's where the recipe adds the most, such as searching by name to spot a lookalike supplier.
-- **The tools give hints too.** Both prompts use the same tool descriptions, and some give advice, such as "Look up by ABN first". So the goal prompt isn't free of guidance.
+The recipe is still the default, because it passed and it makes no wasted lookups. This isn't a clean test of working without guidance, though. Both prompts use the same tool descriptions, and the one for `get_supplier` says to look up by ABN first and then search by name.
+
+Neither prompt was changed after these results. Every run is in [claude-haiku-5-5-prompt-variants.md](data/odoo/eval/claude-haiku-5-5-prompt-variants.md).
 
 ```bash
 .venv/bin/python -m opsmesh.replay.eval_odoo --prompt-variant goal
@@ -360,7 +367,8 @@ The recipe is still the default, for two reasons:
 **Known limits.**
 
 - Bank account numbers aren't compared. Odoo has no supplier bank accounts on file here, so the code can only react to a printed notice that bank details have changed. A lookalike that quietly prints a different account number, with no notice, gets no bank warning.
-- A lookalike is only recognised if Claude finds the real supplier by name. If it doesn't, the invoice is still held for the AP Supervisor, but as an unknown supplier, with no impersonation warning. Names at least 90% similar count as lookalikes (`lookalike_similarity` in [config/tolerances.yaml](config/tolerances.yaml)).
+- The notice of new bank details depends on Claude reading it from the PDF. It missed it on 1 of the 6 runs of H2. The invoice was still held as a lookalike.
+- A lookalike is only recognised if Claude finds the real supplier by name, and Odoo's search matches part of a name exactly. "Barwon Polymer" finds Barwon Polymers; "Barwan Polymers", with one letter swapped, finds nothing unless Claude tries a single word such as "Polymers". The invoice is still held for the AP Supervisor, but as an unknown supplier, with no impersonation warning. Names at least 90% similar count as lookalikes (`lookalike_similarity` in [config/tolerances.yaml](config/tolerances.yaml)).
 - Duplicates are caught on the same PO, or by the same invoice number on any bill. A resent invoice with a new number on a different PO isn't caught.
 - Only posted bills count as earlier bills. A duplicate still sitting in draft isn't flagged.
 - The agent checks the PDF against Odoo's PO, receipts and earlier bills. It doesn't check that the Odoo bill was keyed in the same as the PDF.

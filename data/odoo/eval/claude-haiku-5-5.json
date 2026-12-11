@@ -1,7 +1,8 @@
 {
   "model": "claude-haiku-5-5",
+  "prompt_variant": "recipe",
   "date": "2026-12-11",
-  "invoices": 27,
+  "invoices": 31,
   "runs": 3,
   "prices": {
     "source": "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -14,35 +15,37 @@
     }
   },
   "correct_per_run": [
-    27,
-    27,
-    27
+    31,
+    31,
+    31
   ],
   "exact_per_run": [
-    27,
-    27,
-    27
+    31,
+    31,
+    31
   ],
-  "correct_every_run": 27,
-  "same_verdict_every_run": 27,
+  "correct_every_run": 31,
+  "same_verdict_every_run": 31,
+  "hard_invoices": 4,
+  "hard_correct_every_run": 4,
   "missed_mismatches": [],
   "flagged_near_misses": [],
   "passed": true,
-  "cost_usd_total": 0.1334,
-  "cost_usd_per_invoice": 0.001647,
+  "cost_usd_total": 0.1547,
+  "cost_usd_per_invoice": 0.001663,
   "tokens_total": {
-    "input_tokens": 182421,
-    "cache_read_tokens": 922293,
-    "cache_write_tokens": 133051,
-    "output_tokens": 178579
+    "input_tokens": 214068,
+    "cache_read_tokens": 1094898,
+    "cache_write_tokens": 129526,
+    "output_tokens": 212228
   },
   "tokens_per_invoice": {
-    "input_tokens": 2252,
-    "cache_read_tokens": 11386,
-    "cache_write_tokens": 1643,
-    "output_tokens": 2205
+    "input_tokens": 2302,
+    "cache_read_tokens": 11773,
+    "cache_write_tokens": 1393,
+    "output_tokens": 2282
   },
-  "cache_read_share": 0.745,
+  "cache_read_share": 0.761,
   "per_invoice": [
     {
       "doc_id": "ODOO-001",
@@ -61,7 +64,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -72,15 +77,16 @@
             "get_bills_for_po(po_ref='P00003')",
             "get_receipts(po_ref='P00003')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2184,
-            "cache_read_tokens": 8145,
-            "cache_write_tokens": 5345,
-            "output_tokens": 2047
+            "cache_read_tokens": 8141,
+            "cache_write_tokens": 5343,
+            "output_tokens": 2104
           },
-          "cost_usd": 0.001991,
-          "llm_ms": 13347,
+          "cost_usd": 0.00202,
+          "llm_ms": 11073,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -93,7 +99,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -104,15 +112,16 @@
             "get_bills_for_po(po_ref='P00003')",
             "get_receipts(po_ref='P00003')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2184,
-            "cache_read_tokens": 13490,
-            "cache_write_tokens": 0,
-            "output_tokens": 2047
+            "cache_read_tokens": 10678,
+            "cache_write_tokens": 2812,
+            "output_tokens": 2152
           },
-          "cost_usd": 0.001377,
-          "llm_ms": 10981,
+          "cost_usd": 0.001753,
+          "llm_ms": 11100,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -125,7 +134,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -136,21 +147,22 @@
             "get_bills_for_po(po_ref='P00003')",
             "get_receipts(po_ref='P00003')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2184,
-            "cache_read_tokens": 13490,
+            "cache_read_tokens": 13484,
             "cache_write_tokens": 0,
-            "output_tokens": 2138
+            "output_tokens": 2132
           },
-          "cost_usd": 0.001422,
-          "llm_ms": 11131,
+          "cost_usd": 0.001419,
+          "llm_ms": 10708,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001597
+      "mean_cost_usd": 0.001731
     },
     {
       "doc_id": "ODOO-002",
@@ -169,7 +181,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -180,15 +194,16 @@
             "get_bills_for_po(po_ref='P00006')",
             "get_receipts(po_ref='P00006')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2012,
             "cache_read_tokens": 8073,
             "cache_write_tokens": 5156,
-            "output_tokens": 1938
+            "output_tokens": 2191
           },
-          "cost_usd": 0.001895,
-          "llm_ms": 13895,
+          "cost_usd": 0.002022,
+          "llm_ms": 11401,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -201,7 +216,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -212,15 +229,16 @@
             "get_bills_for_po(po_ref='P00006')",
             "get_receipts(po_ref='P00006')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2012,
-            "cache_read_tokens": 13229,
-            "cache_write_tokens": 0,
-            "output_tokens": 1972
+            "cache_read_tokens": 10594,
+            "cache_write_tokens": 2617,
+            "output_tokens": 2024
           },
-          "cost_usd": 0.001319,
-          "llm_ms": 10635,
+          "cost_usd": 0.001646,
+          "llm_ms": 10896,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -233,7 +251,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -244,21 +264,22 @@
             "get_bills_for_po(po_ref='P00006')",
             "get_receipts(po_ref='P00006')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2012,
             "cache_read_tokens": 13229,
             "cache_write_tokens": 0,
-            "output_tokens": 1978
+            "output_tokens": 2114
           },
-          "cost_usd": 0.001322,
-          "llm_ms": 10731,
+          "cost_usd": 0.00139,
+          "llm_ms": 10848,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001512
+      "mean_cost_usd": 0.001686
     },
     {
       "doc_id": "ODOO-003",
@@ -277,7 +298,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -288,15 +311,16 @@
             "get_bills_for_po(po_ref='P00001')",
             "get_receipts(po_ref='P00001')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2054,
-            "cache_read_tokens": 7819,
-            "cache_write_tokens": 4828,
-            "output_tokens": 1836
+            "cache_read_tokens": 5673,
+            "cache_write_tokens": 6974,
+            "output_tokens": 1637
           },
-          "cost_usd": 0.001805,
-          "llm_ms": 13142,
+          "cost_usd": 0.001952,
+          "llm_ms": 10125,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -309,7 +333,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -320,15 +346,16 @@
             "get_bills_for_po(po_ref='P00001')",
             "get_receipts(po_ref='P00001')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2054,
-            "cache_read_tokens": 12647,
-            "cache_write_tokens": 0,
-            "output_tokens": 1669
+            "cache_read_tokens": 10374,
+            "cache_write_tokens": 2306,
+            "output_tokens": 1792
           },
-          "cost_usd": 0.001166,
-          "llm_ms": 9098,
+          "cost_usd": 0.001493,
+          "llm_ms": 9499,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -341,7 +368,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -352,21 +381,22 @@
             "get_bills_for_po(po_ref='P00001')",
             "get_receipts(po_ref='P00001')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2054,
             "cache_read_tokens": 12647,
             "cache_write_tokens": 0,
-            "output_tokens": 1693
+            "output_tokens": 1648
           },
-          "cost_usd": 0.001178,
-          "llm_ms": 10185,
+          "cost_usd": 0.001156,
+          "llm_ms": 9803,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001383
+      "mean_cost_usd": 0.001534
     },
     {
       "doc_id": "ODOO-004",
@@ -385,7 +415,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -396,15 +428,16 @@
             "get_bills_for_po(po_ref='P00002')",
             "get_receipts(po_ref='P00002')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2140,
             "cache_read_tokens": 5697,
             "cache_write_tokens": 6990,
-            "output_tokens": 1708
+            "output_tokens": 1884
           },
-          "cost_usd": 0.001999,
-          "llm_ms": 13379,
+          "cost_usd": 0.002087,
+          "llm_ms": 10096,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -417,7 +450,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -428,15 +463,16 @@
             "get_bills_for_po(po_ref='P00002')",
             "get_receipts(po_ref='P00002')"
           ],
-          "turns": 3,
+          "gaps": [],
+          "turns": 2,
           "tokens": {
-            "input_tokens": 2140,
-            "cache_read_tokens": 10384,
-            "cache_write_tokens": 2315,
-            "output_tokens": 1978
+            "input_tokens": 2138,
+            "cache_read_tokens": 7473,
+            "cache_write_tokens": 1978,
+            "output_tokens": 1737
           },
-          "cost_usd": 0.001596,
-          "llm_ms": 11242,
+          "cost_usd": 0.001404,
+          "llm_ms": 8475,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -449,7 +485,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -460,21 +498,22 @@
             "get_bills_for_po(po_ref='P00002')",
             "get_receipts(po_ref='P00002')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2140,
             "cache_read_tokens": 12687,
             "cache_write_tokens": 0,
-            "output_tokens": 2001
+            "output_tokens": 1882
           },
-          "cost_usd": 0.001341,
-          "llm_ms": 11265,
+          "cost_usd": 0.001282,
+          "llm_ms": 9950,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001645
+      "mean_cost_usd": 0.001591
     },
     {
       "doc_id": "ODOO-005",
@@ -493,7 +532,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -504,15 +545,16 @@
             "get_bills_for_po(po_ref='P00004')",
             "get_receipts(po_ref='P00004')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2118,
             "cache_read_tokens": 10597,
             "cache_write_tokens": 2770,
-            "output_tokens": 2064
+            "output_tokens": 1843
           },
-          "cost_usd": 0.001696,
-          "llm_ms": 11191,
+          "cost_usd": 0.001586,
+          "llm_ms": 10606,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -525,7 +567,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -536,15 +580,16 @@
             "get_bills_for_po(po_ref='P00004')",
             "get_receipts(po_ref='P00004')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2118,
             "cache_read_tokens": 13367,
             "cache_write_tokens": 0,
-            "output_tokens": 1719
+            "output_tokens": 1833
           },
-          "cost_usd": 0.001205,
-          "llm_ms": 9081,
+          "cost_usd": 0.001262,
+          "llm_ms": 10061,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -557,7 +602,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -568,21 +615,22 @@
             "get_bills_for_po(po_ref='P00004')",
             "get_receipts(po_ref='P00004')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2118,
             "cache_read_tokens": 13367,
             "cache_write_tokens": 0,
-            "output_tokens": 1962
+            "output_tokens": 2247
           },
-          "cost_usd": 0.001326,
-          "llm_ms": 10834,
+          "cost_usd": 0.001469,
+          "llm_ms": 11730,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001409
+      "mean_cost_usd": 0.001439
     },
     {
       "doc_id": "ODOO-006",
@@ -601,7 +649,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -612,15 +662,16 @@
             "get_bills_for_po(po_ref='P00005')",
             "get_receipts(po_ref='P00005')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2123,
             "cache_read_tokens": 10625,
-            "cache_write_tokens": 2884,
-            "output_tokens": 2217
+            "cache_write_tokens": 2767,
+            "output_tokens": 1943
           },
-          "cost_usd": 0.001788,
-          "llm_ms": 11794,
+          "cost_usd": 0.001636,
+          "llm_ms": 9662,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -633,7 +684,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -644,15 +697,16 @@
             "get_bills_for_po(po_ref='P00005')",
             "get_receipts(po_ref='P00005')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2123,
-            "cache_read_tokens": 11878,
-            "cache_write_tokens": 1657,
-            "output_tokens": 2078
+            "cache_read_tokens": 13392,
+            "cache_write_tokens": 0,
+            "output_tokens": 2056
           },
-          "cost_usd": 0.001577,
-          "llm_ms": 10326,
+          "cost_usd": 0.001374,
+          "llm_ms": 10356,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -665,7 +719,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -676,21 +732,22 @@
             "get_bills_for_po(po_ref='P00005')",
             "get_receipts(po_ref='P00005')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2123,
-            "cache_read_tokens": 11878,
-            "cache_write_tokens": 1556,
-            "output_tokens": 2133
+            "cache_read_tokens": 13392,
+            "cache_write_tokens": 0,
+            "output_tokens": 2094
           },
-          "cost_usd": 0.001592,
-          "llm_ms": 11089,
+          "cost_usd": 0.001393,
+          "llm_ms": 10839,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001652
+      "mean_cost_usd": 0.001468
     },
     {
       "doc_id": "ODOO-007",
@@ -709,7 +766,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -720,15 +779,16 @@
             "get_bills_for_po(po_ref='P00007')",
             "get_receipts(po_ref='P00007')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2082,
             "cache_read_tokens": 10314,
             "cache_write_tokens": 2241,
-            "output_tokens": 1702
+            "output_tokens": 1798
           },
-          "cost_usd": 0.001442,
-          "llm_ms": 10316,
+          "cost_usd": 0.00149,
+          "llm_ms": 9679,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -741,7 +801,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -752,15 +814,16 @@
             "get_bills_for_po(po_ref='P00007')",
             "get_receipts(po_ref='P00007')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2082,
             "cache_read_tokens": 12555,
             "cache_write_tokens": 0,
-            "output_tokens": 1553
+            "output_tokens": 1652
           },
-          "cost_usd": 0.00111,
-          "llm_ms": 8707,
+          "cost_usd": 0.00116,
+          "llm_ms": 9021,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -773,7 +836,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -784,21 +849,22 @@
             "get_bills_for_po(po_ref='P00007')",
             "get_receipts(po_ref='P00007')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2082,
             "cache_read_tokens": 12555,
             "cache_write_tokens": 0,
-            "output_tokens": 1840
+            "output_tokens": 1750
           },
-          "cost_usd": 0.001254,
-          "llm_ms": 9854,
+          "cost_usd": 0.001209,
+          "llm_ms": 10063,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001269
+      "mean_cost_usd": 0.001286
     },
     {
       "doc_id": "ODOO-008",
@@ -817,7 +883,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -828,15 +896,16 @@
             "get_bills_for_po(po_ref='P00008')",
             "get_receipts(po_ref='P00008')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2129,
             "cache_read_tokens": 10351,
             "cache_write_tokens": 2275,
-            "output_tokens": 1718
+            "output_tokens": 1782
           },
-          "cost_usd": 0.00146,
-          "llm_ms": 10798,
+          "cost_usd": 0.001492,
+          "llm_ms": 9783,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -849,7 +918,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -860,15 +931,16 @@
             "get_bills_for_po(po_ref='P00008')",
             "get_receipts(po_ref='P00008')"
           ],
-          "turns": 3,
+          "gaps": [],
+          "turns": 2,
           "tokens": {
-            "input_tokens": 2129,
-            "cache_read_tokens": 10357,
-            "cache_write_tokens": 2278,
-            "output_tokens": 1857
+            "input_tokens": 2127,
+            "cache_read_tokens": 7461,
+            "cache_write_tokens": 1948,
+            "output_tokens": 1884
           },
-          "cost_usd": 0.00153,
-          "llm_ms": 11870,
+          "cost_usd": 0.001473,
+          "llm_ms": 9706,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -881,7 +953,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -892,21 +966,22 @@
             "get_bills_for_po(po_ref='P00008')",
             "get_receipts(po_ref='P00008')"
           ],
-          "turns": 3,
+          "gaps": [],
+          "turns": 2,
           "tokens": {
-            "input_tokens": 2129,
-            "cache_read_tokens": 12635,
-            "cache_write_tokens": 0,
-            "output_tokens": 1929
+            "input_tokens": 2127,
+            "cache_read_tokens": 7146,
+            "cache_write_tokens": 2269,
+            "output_tokens": 1664
           },
-          "cost_usd": 0.001304,
-          "llm_ms": 11081,
+          "cost_usd": 0.0014,
+          "llm_ms": 8518,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001431
+      "mean_cost_usd": 0.001455
     },
     {
       "doc_id": "ODOO-009",
@@ -925,7 +1000,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -936,15 +1013,51 @@
             "get_bills_for_po(po_ref='P00012')",
             "get_receipts(po_ref='P00012')"
           ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2136,
+            "cache_read_tokens": 10364,
+            "cache_write_tokens": 2378,
+            "output_tokens": 1730
+          },
+          "cost_usd": 0.001479,
+          "llm_ms": 9708,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "ODOO-009",
+          "case_id": null,
+          "category": "clean",
+          "expected": null,
+          "got": [],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Supervisor",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='98988677750')",
+            "get_vendor_bill(bill_ref='HCC/03069')",
+            "get_purchase_order(po_ref='P00012')",
+            "get_bills_for_po(po_ref='P00012')",
+            "get_receipts(po_ref='P00012')"
+          ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2136,
             "cache_read_tokens": 10356,
             "cache_write_tokens": 2294,
-            "output_tokens": 1749
+            "output_tokens": 1690
           },
-          "cost_usd": 0.001478,
-          "llm_ms": 11410,
+          "cost_usd": 0.001449,
+          "llm_ms": 9708,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -957,7 +1070,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -968,53 +1083,22 @@
             "get_bills_for_po(po_ref='P00012')",
             "get_receipts(po_ref='P00012')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2136,
             "cache_read_tokens": 12650,
             "cache_write_tokens": 0,
-            "output_tokens": 1765
+            "output_tokens": 1743
           },
-          "cost_usd": 0.001223,
-          "llm_ms": 11546,
-          "models": [
-            "claude-haiku-5-5"
-          ]
-        },
-        {
-          "doc_id": "ODOO-009",
-          "case_id": null,
-          "category": "clean",
-          "expected": null,
-          "got": [],
-          "correct": true,
-          "exact": true,
-          "route": "needs_approval",
-          "stage": null,
-          "reasons": [],
-          "extraction_errors": [],
-          "tool_calls": [
-            "get_supplier(abn='98988677750')",
-            "get_vendor_bill(bill_ref='HCC/03069')",
-            "get_purchase_order(po_ref='P00012')",
-            "get_bills_for_po(po_ref='P00012')",
-            "get_receipts(po_ref='P00012')"
-          ],
-          "turns": 3,
-          "tokens": {
-            "input_tokens": 2136,
-            "cache_read_tokens": 10364,
-            "cache_write_tokens": 2298,
-            "output_tokens": 1898
-          },
-          "cost_usd": 0.001553,
-          "llm_ms": 10717,
+          "cost_usd": 0.001212,
+          "llm_ms": 9827,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001418
+      "mean_cost_usd": 0.00138
     },
     {
       "doc_id": "ODOO-010",
@@ -1033,7 +1117,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1044,15 +1130,16 @@
             "get_bills_for_po(po_ref='P00011')",
             "get_receipts(po_ref='P00011')"
           ],
-          "turns": 2,
+          "gaps": [],
+          "turns": 3,
           "tokens": {
-            "input_tokens": 2157,
-            "cache_read_tokens": 7326,
-            "cache_write_tokens": 4463,
-            "output_tokens": 2139
+            "input_tokens": 2159,
+            "cache_read_tokens": 11641,
+            "cache_write_tokens": 4472,
+            "output_tokens": 1988
           },
-          "cost_usd": 0.001916,
-          "llm_ms": 10138,
+          "cost_usd": 0.001885,
+          "llm_ms": 10833,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -1065,7 +1152,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1076,15 +1165,16 @@
             "get_bills_for_po(po_ref='P00011')",
             "get_receipts(po_ref='P00011')"
           ],
-          "turns": 2,
+          "gaps": [],
+          "turns": 3,
           "tokens": {
-            "input_tokens": 2157,
-            "cache_read_tokens": 11789,
+            "input_tokens": 2159,
+            "cache_read_tokens": 16113,
             "cache_write_tokens": 0,
-            "output_tokens": 2028
+            "output_tokens": 2449
           },
-          "cost_usd": 0.001348,
-          "llm_ms": 9916,
+          "cost_usd": 0.001602,
+          "llm_ms": 11858,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -1097,7 +1187,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1108,21 +1200,22 @@
             "get_bills_for_po(po_ref='P00011')",
             "get_receipts(po_ref='P00011')"
           ],
-          "turns": 2,
+          "gaps": [],
+          "turns": 3,
           "tokens": {
-            "input_tokens": 2157,
-            "cache_read_tokens": 11789,
+            "input_tokens": 2159,
+            "cache_read_tokens": 16113,
             "cache_write_tokens": 0,
-            "output_tokens": 2374
+            "output_tokens": 2442
           },
-          "cost_usd": 0.001521,
-          "llm_ms": 10560,
+          "cost_usd": 0.001598,
+          "llm_ms": 11999,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001595
+      "mean_cost_usd": 0.001695
     },
     {
       "doc_id": "ODOO-011",
@@ -1143,7 +1236,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1154,15 +1249,16 @@
             "get_bills_for_po(po_ref='P00013')",
             "get_receipts(po_ref='P00013')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2700,
             "cache_read_tokens": 10364,
             "cache_write_tokens": 3375,
-            "output_tokens": 2588
+            "output_tokens": 2933
           },
-          "cost_usd": 0.00209,
-          "llm_ms": 15517,
+          "cost_usd": 0.002262,
+          "llm_ms": 15922,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -1177,7 +1273,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1188,15 +1286,16 @@
             "get_bills_for_po(po_ref='P00013')",
             "get_receipts(po_ref='P00013')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2696,
             "cache_read_tokens": 11395,
             "cache_write_tokens": 2332,
-            "output_tokens": 2757
+            "output_tokens": 2596
           },
-          "cost_usd": 0.002054,
-          "llm_ms": 15435,
+          "cost_usd": 0.001973,
+          "llm_ms": 14383,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -1211,7 +1310,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1222,21 +1323,22 @@
             "get_bills_for_po(po_ref='P00013')",
             "get_receipts(po_ref='P00013')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2696,
             "cache_read_tokens": 13727,
             "cache_write_tokens": 0,
-            "output_tokens": 2783
+            "output_tokens": 2813
           },
-          "cost_usd": 0.001798,
-          "llm_ms": 16219,
+          "cost_usd": 0.001813,
+          "llm_ms": 14557,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001981
+      "mean_cost_usd": 0.002016
     },
     {
       "doc_id": "ODOO-012",
@@ -1257,7 +1359,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1268,49 +1372,16 @@
             "get_bills_for_po(po_ref='P00011')",
             "get_receipts(po_ref='P00011')"
           ],
-          "turns": 2,
-          "tokens": {
-            "input_tokens": 2711,
-            "cache_read_tokens": 11789,
-            "cache_write_tokens": 1039,
-            "output_tokens": 3103
-          },
-          "cost_usd": 0.00207,
-          "llm_ms": 14886,
-          "models": [
-            "claude-haiku-5-5"
-          ]
-        },
-        {
-          "doc_id": "ODOO-012",
-          "case_id": "M6",
-          "category": "mismatch",
-          "expected": "duplicate_invoice",
-          "got": [
-            "duplicate_invoice"
-          ],
-          "correct": true,
-          "exact": true,
-          "route": "needs_approval",
-          "stage": null,
-          "reasons": [],
-          "extraction_errors": [],
-          "tool_calls": [
-            "get_supplier(abn='27591768909')",
-            "get_vendor_bill(bill_ref='INV-003789')",
-            "get_purchase_order(po_ref='P00011')",
-            "get_bills_for_po(po_ref='P00011')",
-            "get_receipts(po_ref='P00011')"
-          ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2713,
-            "cache_read_tokens": 13181,
-            "cache_write_tokens": 3971,
-            "output_tokens": 3198
+            "cache_read_tokens": 16113,
+            "cache_write_tokens": 1039,
+            "output_tokens": 3271
           },
-          "cost_usd": 0.002498,
-          "llm_ms": 16256,
+          "cost_usd": 0.002198,
+          "llm_ms": 15512,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -1325,7 +1396,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1336,21 +1409,59 @@
             "get_bills_for_po(po_ref='P00011')",
             "get_receipts(po_ref='P00011')"
           ],
-          "turns": 2,
+          "gaps": [],
+          "turns": 3,
           "tokens": {
-            "input_tokens": 2711,
-            "cache_read_tokens": 12828,
+            "input_tokens": 2713,
+            "cache_read_tokens": 17152,
             "cache_write_tokens": 0,
-            "output_tokens": 3208
+            "output_tokens": 3358
           },
-          "cost_usd": 0.002003,
-          "llm_ms": 14970,
+          "cost_usd": 0.002122,
+          "llm_ms": 15742,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "ODOO-012",
+          "case_id": "M6",
+          "category": "mismatch",
+          "expected": "duplicate_invoice",
+          "got": [
+            "duplicate_invoice"
+          ],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Officer",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='27591768909')",
+            "get_vendor_bill(bill_ref='INV-003789')",
+            "get_purchase_order(po_ref='P00011')",
+            "get_bills_for_po(po_ref='P00011')",
+            "get_receipts(po_ref='P00011')"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2713,
+            "cache_read_tokens": 17152,
+            "cache_write_tokens": 0,
+            "output_tokens": 2900
+          },
+          "cost_usd": 0.001893,
+          "llm_ms": 15333,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.00219
+      "mean_cost_usd": 0.002071
     },
     {
       "doc_id": "ODOO-013",
@@ -1371,7 +1482,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1382,15 +1495,16 @@
             "get_bills_for_po(po_ref='P00009')",
             "get_receipts(po_ref='P00009')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2685,
             "cache_read_tokens": 11664,
-            "cache_write_tokens": 2841,
-            "output_tokens": 3448
+            "cache_write_tokens": 2917,
+            "output_tokens": 2828
           },
-          "cost_usd": 0.002464,
-          "llm_ms": 18502,
+          "cost_usd": 0.002164,
+          "llm_ms": 14158,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -1405,7 +1519,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1416,15 +1532,16 @@
             "get_bills_for_po(po_ref='P00009')",
             "get_receipts(po_ref='P00009')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2685,
             "cache_read_tokens": 12917,
-            "cache_write_tokens": 1664,
-            "output_tokens": 3363
+            "cache_write_tokens": 1595,
+            "output_tokens": 2763
           },
-          "cost_usd": 0.002287,
-          "llm_ms": 17193,
+          "cost_usd": 0.001979,
+          "llm_ms": 13812,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -1439,7 +1556,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1450,21 +1569,22 @@
             "get_bills_for_po(po_ref='P00009')",
             "get_receipts(po_ref='P00009')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2685,
             "cache_read_tokens": 12917,
-            "cache_write_tokens": 1600,
-            "output_tokens": 2602
+            "cache_write_tokens": 1669,
+            "output_tokens": 2653
           },
-          "cost_usd": 0.001899,
-          "llm_ms": 13477,
+          "cost_usd": 0.001933,
+          "llm_ms": 13556,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.002217
+      "mean_cost_usd": 0.002025
     },
     {
       "doc_id": "ODOO-014",
@@ -1483,7 +1603,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1494,15 +1616,16 @@
             "get_bills_for_po(po_ref='P00010')",
             "get_receipts(po_ref='P00010')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2097,
             "cache_read_tokens": 10360,
             "cache_write_tokens": 2293,
-            "output_tokens": 1769
+            "output_tokens": 1529
           },
-          "cost_usd": 0.001484,
-          "llm_ms": 10625,
+          "cost_usd": 0.001364,
+          "llm_ms": 8526,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -1515,7 +1638,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1526,15 +1651,16 @@
             "get_bills_for_po(po_ref='P00010')",
             "get_receipts(po_ref='P00010')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2097,
             "cache_read_tokens": 12653,
             "cache_write_tokens": 0,
-            "output_tokens": 1638
+            "output_tokens": 1624
           },
-          "cost_usd": 0.001155,
-          "llm_ms": 9848,
+          "cost_usd": 0.001148,
+          "llm_ms": 9808,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -1547,7 +1673,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1558,21 +1686,22 @@
             "get_bills_for_po(po_ref='P00010')",
             "get_receipts(po_ref='P00010')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2097,
             "cache_read_tokens": 12653,
             "cache_write_tokens": 0,
-            "output_tokens": 1566
+            "output_tokens": 1848
           },
-          "cost_usd": 0.001119,
-          "llm_ms": 9390,
+          "cost_usd": 0.00126,
+          "llm_ms": 10652,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001253
+      "mean_cost_usd": 0.001257
     },
     {
       "doc_id": "ODOO-015",
@@ -1591,7 +1720,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1602,85 +1733,92 @@
             "get_bills_for_po(po_ref='P00016')",
             "get_receipts(po_ref='P00016')"
           ],
-          "turns": 3,
-          "tokens": {
-            "input_tokens": 2180,
-            "cache_read_tokens": 10672,
-            "cache_write_tokens": 2831,
-            "output_tokens": 1976
-          },
-          "cost_usd": 0.001667,
-          "llm_ms": 11036,
-          "models": [
-            "claude-haiku-5-5"
-          ]
-        },
-        {
-          "doc_id": "ODOO-015",
-          "case_id": "NM1",
-          "category": "near_miss_clean",
-          "expected": null,
-          "got": [],
-          "correct": true,
-          "exact": true,
-          "route": "auto_post",
-          "stage": null,
-          "reasons": [],
-          "extraction_errors": [],
-          "tool_calls": [
-            "get_supplier(abn='47742356164')",
-            "get_vendor_bill(bill_ref='NSF007769')",
-            "get_purchase_order(po_ref='P00016')",
-            "get_bills_for_po(po_ref='P00016')",
-            "get_receipts(po_ref='P00016')"
-          ],
-          "turns": 3,
-          "tokens": {
-            "input_tokens": 2180,
-            "cache_read_tokens": 13503,
-            "cache_write_tokens": 0,
-            "output_tokens": 2092
-          },
-          "cost_usd": 0.001399,
-          "llm_ms": 11142,
-          "models": [
-            "claude-haiku-5-5"
-          ]
-        },
-        {
-          "doc_id": "ODOO-015",
-          "case_id": "NM1",
-          "category": "near_miss_clean",
-          "expected": null,
-          "got": [],
-          "correct": true,
-          "exact": true,
-          "route": "auto_post",
-          "stage": null,
-          "reasons": [],
-          "extraction_errors": [],
-          "tool_calls": [
-            "get_supplier(abn='47742356164')",
-            "get_vendor_bill(bill_ref='NSF007769')",
-            "get_purchase_order(po_ref='P00016')",
-            "get_bills_for_po(po_ref='P00016')",
-            "get_receipts(po_ref='P00016')"
-          ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2180,
             "cache_read_tokens": 10666,
             "cache_write_tokens": 2828,
-            "output_tokens": 2150
+            "output_tokens": 2017
           },
-          "cost_usd": 0.001753,
-          "llm_ms": 12010,
+          "cost_usd": 0.001687,
+          "llm_ms": 9889,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "ODOO-015",
+          "case_id": "NM1",
+          "category": "near_miss_clean",
+          "expected": null,
+          "got": [],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "auto_post",
+          "approver": null,
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='47742356164')",
+            "get_vendor_bill(bill_ref='NSF007769')",
+            "get_purchase_order(po_ref='P00016')",
+            "get_bills_for_po(po_ref='P00016')",
+            "get_receipts(po_ref='P00016')"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2180,
+            "cache_read_tokens": 13494,
+            "cache_write_tokens": 0,
+            "output_tokens": 2167
+          },
+          "cost_usd": 0.001436,
+          "llm_ms": 10552,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "ODOO-015",
+          "case_id": "NM1",
+          "category": "near_miss_clean",
+          "expected": null,
+          "got": [],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "auto_post",
+          "approver": null,
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='47742356164')",
+            "get_vendor_bill(bill_ref='NSF007769')",
+            "get_purchase_order(po_ref='P00016')",
+            "get_bills_for_po(po_ref='P00016')",
+            "get_receipts(po_ref='P00016')"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2180,
+            "cache_read_tokens": 13494,
+            "cache_write_tokens": 0,
+            "output_tokens": 2212
+          },
+          "cost_usd": 0.001459,
+          "llm_ms": 11155,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001606
+      "mean_cost_usd": 0.001527
     },
     {
       "doc_id": "ODOO-016",
@@ -1699,7 +1837,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1710,15 +1850,16 @@
             "get_bills_for_po(po_ref='P00015')",
             "get_receipts(po_ref='P00015')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2123,
             "cache_read_tokens": 10625,
-            "cache_write_tokens": 2800,
-            "output_tokens": 1870
+            "cache_write_tokens": 2767,
+            "output_tokens": 2019
           },
-          "cost_usd": 0.001604,
-          "llm_ms": 10860,
+          "cost_usd": 0.001674,
+          "llm_ms": 11147,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -1731,7 +1872,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1742,15 +1885,16 @@
             "get_bills_for_po(po_ref='P00015')",
             "get_receipts(po_ref='P00015')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2123,
             "cache_read_tokens": 11878,
-            "cache_write_tokens": 1539,
-            "output_tokens": 1941
+            "cache_write_tokens": 1550,
+            "output_tokens": 1976
           },
-          "cost_usd": 0.001494,
-          "llm_ms": 10866,
+          "cost_usd": 0.001513,
+          "llm_ms": 10530,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -1763,7 +1907,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1774,21 +1920,22 @@
             "get_bills_for_po(po_ref='P00015')",
             "get_receipts(po_ref='P00015')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2123,
-            "cache_read_tokens": 11878,
-            "cache_write_tokens": 1556,
-            "output_tokens": 1946
+            "cache_read_tokens": 13428,
+            "cache_write_tokens": 0,
+            "output_tokens": 2134
           },
-          "cost_usd": 0.001499,
-          "llm_ms": 10788,
+          "cost_usd": 0.001414,
+          "llm_ms": 11755,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001532
+      "mean_cost_usd": 0.001534
     },
     {
       "doc_id": "ODOO-017",
@@ -1807,7 +1954,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1818,15 +1967,16 @@
             "get_bills_for_po(po_ref='P00014')",
             "get_receipts(po_ref='P00014')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2184,
             "cache_read_tokens": 10678,
             "cache_write_tokens": 2812,
-            "output_tokens": 2020
+            "output_tokens": 2094
           },
-          "cost_usd": 0.001687,
-          "llm_ms": 10318,
+          "cost_usd": 0.001724,
+          "llm_ms": 10686,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -1839,7 +1989,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1850,53 +2002,57 @@
             "get_bills_for_po(po_ref='P00014')",
             "get_receipts(po_ref='P00014')"
           ],
-          "turns": 3,
-          "tokens": {
-            "input_tokens": 2184,
-            "cache_read_tokens": 13490,
-            "cache_write_tokens": 0,
-            "output_tokens": 1966
-          },
-          "cost_usd": 0.001336,
-          "llm_ms": 10728,
-          "models": [
-            "claude-haiku-5-5"
-          ]
-        },
-        {
-          "doc_id": "ODOO-017",
-          "case_id": null,
-          "category": "clean",
-          "expected": null,
-          "got": [],
-          "correct": true,
-          "exact": true,
-          "route": "auto_post",
-          "stage": null,
-          "reasons": [],
-          "extraction_errors": [],
-          "tool_calls": [
-            "get_supplier(abn='76367121947')",
-            "get_vendor_bill(bill_ref='MP-6736')",
-            "get_purchase_order(po_ref='P00014')",
-            "get_bills_for_po(po_ref='P00014')",
-            "get_receipts(po_ref='P00014')"
-          ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2184,
             "cache_read_tokens": 10674,
             "cache_write_tokens": 2810,
-            "output_tokens": 2018
+            "output_tokens": 2093
           },
-          "cost_usd": 0.001685,
-          "llm_ms": 10759,
+          "cost_usd": 0.001723,
+          "llm_ms": 10937,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "ODOO-017",
+          "case_id": null,
+          "category": "clean",
+          "expected": null,
+          "got": [],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "auto_post",
+          "approver": null,
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='76367121947')",
+            "get_vendor_bill(bill_ref='MP-6736')",
+            "get_purchase_order(po_ref='P00014')",
+            "get_bills_for_po(po_ref='P00014')",
+            "get_receipts(po_ref='P00014')"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2184,
+            "cache_read_tokens": 13490,
+            "cache_write_tokens": 0,
+            "output_tokens": 1947
+          },
+          "cost_usd": 0.001327,
+          "llm_ms": 9683,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001569
+      "mean_cost_usd": 0.001591
     },
     {
       "doc_id": "ODOO-018",
@@ -1915,7 +2071,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1926,15 +2084,16 @@
             "get_bills_for_po(po_ref='P00018')",
             "get_receipts(po_ref='P00018')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2012,
             "cache_read_tokens": 10594,
             "cache_write_tokens": 2617,
-            "output_tokens": 2093
+            "output_tokens": 2030
           },
-          "cost_usd": 0.001681,
-          "llm_ms": 11641,
+          "cost_usd": 0.001649,
+          "llm_ms": 10583,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -1947,7 +2106,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1958,15 +2119,16 @@
             "get_bills_for_po(po_ref='P00018')",
             "get_receipts(po_ref='P00018')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2012,
             "cache_read_tokens": 13211,
             "cache_write_tokens": 0,
-            "output_tokens": 2103
+            "output_tokens": 2061
           },
-          "cost_usd": 0.001385,
-          "llm_ms": 12392,
+          "cost_usd": 0.001364,
+          "llm_ms": 10350,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -1979,7 +2141,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -1990,21 +2154,22 @@
             "get_bills_for_po(po_ref='P00018')",
             "get_receipts(po_ref='P00018')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2012,
             "cache_read_tokens": 13211,
             "cache_write_tokens": 0,
-            "output_tokens": 2040
+            "output_tokens": 1978
           },
-          "cost_usd": 0.001353,
-          "llm_ms": 11283,
+          "cost_usd": 0.001322,
+          "llm_ms": 10422,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001473
+      "mean_cost_usd": 0.001445
     },
     {
       "doc_id": "ODOO-019",
@@ -2023,7 +2188,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2034,47 +2201,16 @@
             "get_bills_for_po(po_ref='P00017')",
             "get_receipts(po_ref='P00017')"
           ],
-          "turns": 2,
-          "tokens": {
-            "input_tokens": 2155,
-            "cache_read_tokens": 7313,
-            "cache_write_tokens": 3228,
-            "output_tokens": 2305
-          },
-          "cost_usd": 0.001845,
-          "llm_ms": 11784,
-          "models": [
-            "claude-haiku-5-5"
-          ]
-        },
-        {
-          "doc_id": "ODOO-019",
-          "case_id": null,
-          "category": "clean",
-          "expected": null,
-          "got": [],
-          "correct": true,
-          "exact": true,
-          "route": "needs_approval",
-          "stage": null,
-          "reasons": [],
-          "extraction_errors": [],
-          "tool_calls": [
-            "get_supplier(abn='64939659707')",
-            "get_vendor_bill(bill_ref='BP-07577')",
-            "get_purchase_order(po_ref='P00017')",
-            "get_bills_for_po(po_ref='P00017')",
-            "get_receipts(po_ref='P00017')"
-          ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2157,
-            "cache_read_tokens": 11377,
-            "cache_write_tokens": 2749,
-            "output_tokens": 2099
+            "cache_read_tokens": 10889,
+            "cache_write_tokens": 3237,
+            "output_tokens": 2337
           },
-          "cost_usd": 0.001723,
-          "llm_ms": 10832,
+          "cost_usd": 0.001898,
+          "llm_ms": 11956,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -2087,7 +2223,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2098,21 +2236,57 @@
             "get_bills_for_po(po_ref='P00017')",
             "get_receipts(po_ref='P00017')"
           ],
+          "gaps": [],
+          "turns": 2,
+          "tokens": {
+            "input_tokens": 2155,
+            "cache_read_tokens": 7801,
+            "cache_write_tokens": 2740,
+            "output_tokens": 2216
+          },
+          "cost_usd": 0.001744,
+          "llm_ms": 10732,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "ODOO-019",
+          "case_id": null,
+          "category": "clean",
+          "expected": null,
+          "got": [],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Supervisor",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='64939659707')",
+            "get_vendor_bill(bill_ref='BP-07577')",
+            "get_purchase_order(po_ref='P00017')",
+            "get_bills_for_po(po_ref='P00017')",
+            "get_receipts(po_ref='P00017')"
+          ],
+          "gaps": [],
           "turns": 2,
           "tokens": {
             "input_tokens": 2155,
             "cache_read_tokens": 10541,
             "cache_write_tokens": 0,
-            "output_tokens": 2086
+            "output_tokens": 2264
           },
-          "cost_usd": 0.001364,
-          "llm_ms": 10973,
+          "cost_usd": 0.001453,
+          "llm_ms": 11650,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001644
+      "mean_cost_usd": 0.001698
     },
     {
       "doc_id": "ODOO-020",
@@ -2131,7 +2305,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2142,15 +2318,16 @@
             "get_bills_for_po(po_ref='P00019')",
             "get_receipts(po_ref='P00019')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2182,
-            "cache_read_tokens": 10673,
-            "cache_write_tokens": 2860,
-            "output_tokens": 1982
+            "cache_read_tokens": 10667,
+            "cache_write_tokens": 2793,
+            "output_tokens": 2249
           },
-          "cost_usd": 0.001673,
-          "llm_ms": 10158,
+          "cost_usd": 0.001798,
+          "llm_ms": 11407,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -2163,7 +2340,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2174,15 +2353,16 @@
             "get_bills_for_po(po_ref='P00019')",
             "get_receipts(po_ref='P00019')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2182,
-            "cache_read_tokens": 11949,
-            "cache_write_tokens": 1606,
-            "output_tokens": 2174
+            "cache_read_tokens": 13460,
+            "cache_write_tokens": 0,
+            "output_tokens": 2162
           },
-          "cost_usd": 0.001625,
-          "llm_ms": 12028,
+          "cost_usd": 0.001434,
+          "llm_ms": 11028,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -2195,7 +2375,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2206,21 +2388,22 @@
             "get_bills_for_po(po_ref='P00019')",
             "get_receipts(po_ref='P00019')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2182,
-            "cache_read_tokens": 11949,
-            "cache_write_tokens": 1546,
-            "output_tokens": 2016
+            "cache_read_tokens": 13460,
+            "cache_write_tokens": 0,
+            "output_tokens": 2089
           },
-          "cost_usd": 0.001539,
-          "llm_ms": 10624,
+          "cost_usd": 0.001397,
+          "llm_ms": 10728,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001612
+      "mean_cost_usd": 0.001543
     },
     {
       "doc_id": "ODOO-021",
@@ -2239,7 +2422,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2250,15 +2435,16 @@
             "get_bills_for_po(po_ref='P00021')",
             "get_receipts(po_ref='P00021')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2170,
             "cache_read_tokens": 10936,
             "cache_write_tokens": 3302,
-            "output_tokens": 2006
+            "output_tokens": 1949
           },
-          "cost_usd": 0.001742,
-          "llm_ms": 12430,
+          "cost_usd": 0.001714,
+          "llm_ms": 10675,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -2271,7 +2457,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2282,15 +2470,16 @@
             "get_bills_for_po(po_ref='P00021')",
             "get_receipts(po_ref='P00021')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2170,
             "cache_read_tokens": 14238,
             "cache_write_tokens": 0,
-            "output_tokens": 2358
+            "output_tokens": 2289
           },
-          "cost_usd": 0.001538,
-          "llm_ms": 12472,
+          "cost_usd": 0.001504,
+          "llm_ms": 11434,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -2303,7 +2492,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2314,21 +2505,22 @@
             "get_bills_for_po(po_ref='P00021')",
             "get_receipts(po_ref='P00021')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2170,
             "cache_read_tokens": 14238,
             "cache_write_tokens": 0,
-            "output_tokens": 2280
+            "output_tokens": 2186
           },
-          "cost_usd": 0.001499,
-          "llm_ms": 11416,
+          "cost_usd": 0.001452,
+          "llm_ms": 12155,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001593
+      "mean_cost_usd": 0.001557
     },
     {
       "doc_id": "ODOO-022",
@@ -2349,7 +2541,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2357,6 +2551,7 @@
             "get_supplier(abn='18524709412')",
             "get_vendor_bill(bill_ref='LIS-0008440')"
           ],
+          "gaps": [],
           "turns": 2,
           "tokens": {
             "input_tokens": 2507,
@@ -2365,7 +2560,7 @@
             "output_tokens": 2618
           },
           "cost_usd": 0.001798,
-          "llm_ms": 14077,
+          "llm_ms": 13599,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -2380,7 +2575,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2388,15 +2585,16 @@
             "get_supplier(abn='18524709412')",
             "get_vendor_bill(bill_ref='LIS-0008440')"
           ],
+          "gaps": [],
           "turns": 2,
           "tokens": {
             "input_tokens": 2507,
             "cache_read_tokens": 9505,
             "cache_write_tokens": 0,
-            "output_tokens": 2120
+            "output_tokens": 2590
           },
-          "cost_usd": 0.001406,
-          "llm_ms": 11787,
+          "cost_usd": 0.001641,
+          "llm_ms": 13260,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -2411,7 +2609,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2419,21 +2619,22 @@
             "get_supplier(abn='18524709412')",
             "get_vendor_bill(bill_ref='LIS-0008440')"
           ],
+          "gaps": [],
           "turns": 2,
           "tokens": {
             "input_tokens": 2507,
             "cache_read_tokens": 9505,
             "cache_write_tokens": 0,
-            "output_tokens": 2468
+            "output_tokens": 2750
           },
-          "cost_usd": 0.00158,
-          "llm_ms": 12891,
+          "cost_usd": 0.001721,
+          "llm_ms": 12892,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001595
+      "mean_cost_usd": 0.00172
     },
     {
       "doc_id": "ODOO-023",
@@ -2454,7 +2655,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2465,15 +2668,16 @@
             "get_bills_for_po(po_ref='P00020')",
             "get_receipts(po_ref='P00020')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2677,
             "cache_read_tokens": 11394,
             "cache_write_tokens": 2410,
-            "output_tokens": 3594
+            "output_tokens": 2760
           },
-          "cost_usd": 0.00248,
-          "llm_ms": 18470,
+          "cost_usd": 0.002063,
+          "llm_ms": 15548,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -2488,7 +2692,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2499,15 +2705,16 @@
             "get_bills_for_po(po_ref='P00020')",
             "get_receipts(po_ref='P00020')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2677,
             "cache_read_tokens": 13804,
             "cache_write_tokens": 0,
-            "output_tokens": 3261
+            "output_tokens": 3285
           },
-          "cost_usd": 0.002036,
-          "llm_ms": 17343,
+          "cost_usd": 0.002048,
+          "llm_ms": 17425,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -2522,7 +2729,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2533,21 +2742,22 @@
             "get_bills_for_po(po_ref='P00020')",
             "get_receipts(po_ref='P00020')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
-            "input_tokens": 2675,
+            "input_tokens": 2707,
             "cache_read_tokens": 11390,
             "cache_write_tokens": 2408,
-            "output_tokens": 2967
+            "output_tokens": 2731
           },
-          "cost_usd": 0.002166,
-          "llm_ms": 16969,
+          "cost_usd": 0.002051,
+          "llm_ms": 14982,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.002227
+      "mean_cost_usd": 0.002054
     },
     {
       "doc_id": "ODOO-024",
@@ -2566,7 +2776,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2577,15 +2789,16 @@
             "get_bills_for_po(po_ref='P00024')",
             "get_receipts(po_ref='P00024')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2157,
             "cache_read_tokens": 10936,
-            "cache_write_tokens": 3363,
-            "output_tokens": 2446
+            "cache_write_tokens": 3311,
+            "output_tokens": 2429
           },
-          "cost_usd": 0.001968,
-          "llm_ms": 12053,
+          "cost_usd": 0.001953,
+          "llm_ms": 11623,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -2598,7 +2811,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2609,53 +2824,57 @@
             "get_bills_for_po(po_ref='P00024')",
             "get_receipts(po_ref='P00024')"
           ],
-          "turns": 2,
+          "gaps": [],
+          "turns": 3,
           "tokens": {
-            "input_tokens": 2155,
-            "cache_read_tokens": 7827,
-            "cache_write_tokens": 2801,
-            "output_tokens": 2131
-          },
-          "cost_usd": 0.001709,
-          "llm_ms": 9975,
-          "models": [
-            "claude-haiku-5-5"
-          ]
-        },
-        {
-          "doc_id": "ODOO-024",
-          "case_id": null,
-          "category": "clean",
-          "expected": null,
-          "got": [],
-          "correct": true,
-          "exact": true,
-          "route": "needs_approval",
-          "stage": null,
-          "reasons": [],
-          "extraction_errors": [],
-          "tool_calls": [
-            "get_supplier(abn='27591768909')",
-            "get_vendor_bill(bill_ref='INV-003808')",
-            "get_purchase_order(po_ref='P00024')",
-            "get_bills_for_po(po_ref='P00024')",
-            "get_receipts(po_ref='P00024')"
-          ],
-          "turns": 2,
-          "tokens": {
-            "input_tokens": 2155,
-            "cache_read_tokens": 10628,
+            "input_tokens": 2157,
+            "cache_read_tokens": 14247,
             "cache_write_tokens": 0,
-            "output_tokens": 2415
+            "output_tokens": 2358
           },
-          "cost_usd": 0.001529,
-          "llm_ms": 11176,
+          "cost_usd": 0.001537,
+          "llm_ms": 12478,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "ODOO-024",
+          "case_id": null,
+          "category": "clean",
+          "expected": null,
+          "got": [],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Supervisor",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='27591768909')",
+            "get_vendor_bill(bill_ref='INV-003808')",
+            "get_purchase_order(po_ref='P00024')",
+            "get_bills_for_po(po_ref='P00024')",
+            "get_receipts(po_ref='P00024')"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2157,
+            "cache_read_tokens": 14247,
+            "cache_write_tokens": 0,
+            "output_tokens": 2173
+          },
+          "cost_usd": 0.001445,
+          "llm_ms": 11364,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001735
+      "mean_cost_usd": 0.001645
     },
     {
       "doc_id": "ODOO-025",
@@ -2674,7 +2893,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2685,15 +2906,16 @@
             "get_bills_for_po(po_ref='P00022')",
             "get_receipts(po_ref='P00022')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2101,
             "cache_read_tokens": 10632,
-            "cache_write_tokens": 2960,
-            "output_tokens": 2224
+            "cache_write_tokens": 2921,
+            "output_tokens": 1983
           },
-          "cost_usd": 0.001798,
-          "llm_ms": 11754,
+          "cost_usd": 0.001673,
+          "llm_ms": 10272,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -2706,7 +2928,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Supervisor",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2717,53 +2941,57 @@
             "get_bills_for_po(po_ref='P00022')",
             "get_receipts(po_ref='P00022')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2101,
-            "cache_read_tokens": 11890,
-            "cache_write_tokens": 1703,
-            "output_tokens": 2358
-          },
-          "cost_usd": 0.001721,
-          "llm_ms": 12266,
-          "models": [
-            "claude-haiku-5-5"
-          ]
-        },
-        {
-          "doc_id": "ODOO-025",
-          "case_id": "NM3",
-          "category": "near_miss_clean",
-          "expected": null,
-          "got": [],
-          "correct": true,
-          "exact": true,
-          "route": "needs_approval",
-          "stage": null,
-          "reasons": [],
-          "extraction_errors": [],
-          "tool_calls": [
-            "get_supplier(abn='27591768909')",
-            "get_vendor_bill(bill_ref='INV-003817')",
-            "get_purchase_order(po_ref='P00022')",
-            "get_bills_for_po(po_ref='P00022')",
-            "get_receipts(po_ref='P00022')"
-          ],
-          "turns": 3,
-          "tokens": {
-            "input_tokens": 2101,
-            "cache_read_tokens": 13593,
+            "cache_read_tokens": 13553,
             "cache_write_tokens": 0,
-            "output_tokens": 1961
+            "output_tokens": 2309
           },
-          "cost_usd": 0.001327,
-          "llm_ms": 10861,
+          "cost_usd": 0.0015,
+          "llm_ms": 11491,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "ODOO-025",
+          "case_id": "NM3",
+          "category": "near_miss_clean",
+          "expected": null,
+          "got": [],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Supervisor",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='27591768909')",
+            "get_vendor_bill(bill_ref='INV-003817')",
+            "get_purchase_order(po_ref='P00022')",
+            "get_bills_for_po(po_ref='P00022')",
+            "get_receipts(po_ref='P00022')"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2101,
+            "cache_read_tokens": 13553,
+            "cache_write_tokens": 0,
+            "output_tokens": 2081
+          },
+          "cost_usd": 0.001386,
+          "llm_ms": 11037,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001615
+      "mean_cost_usd": 0.00152
     },
     {
       "doc_id": "ODOO-026",
@@ -2784,7 +3012,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2795,15 +3025,16 @@
             "get_bills_for_po(po_ref='P00023')",
             "get_receipts(po_ref='P00023')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2895,
             "cache_read_tokens": 11699,
-            "cache_write_tokens": 2848,
-            "output_tokens": 3001
+            "cache_write_tokens": 2854,
+            "output_tokens": 3331
           },
-          "cost_usd": 0.002263,
-          "llm_ms": 15848,
+          "cost_usd": 0.002429,
+          "llm_ms": 15872,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -2818,7 +3049,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2829,15 +3062,16 @@
             "get_bills_for_po(po_ref='P00023')",
             "get_receipts(po_ref='P00023')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2895,
             "cache_read_tokens": 12977,
-            "cache_write_tokens": 1585,
-            "output_tokens": 2937
+            "cache_write_tokens": 1572,
+            "output_tokens": 3111
           },
-          "cost_usd": 0.002086,
-          "llm_ms": 16308,
+          "cost_usd": 0.002171,
+          "llm_ms": 15055,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -2852,7 +3086,9 @@
           ],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "needs_approval",
+          "approver": "AP Officer",
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2863,21 +3099,22 @@
             "get_bills_for_po(po_ref='P00023')",
             "get_receipts(po_ref='P00023')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2895,
             "cache_read_tokens": 12977,
-            "cache_write_tokens": 1578,
-            "output_tokens": 3311
+            "cache_write_tokens": 1574,
+            "output_tokens": 3512
           },
-          "cost_usd": 0.002272,
-          "llm_ms": 16765,
+          "cost_usd": 0.002372,
+          "llm_ms": 16213,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.002207
+      "mean_cost_usd": 0.002324
     },
     {
       "doc_id": "ODOO-027",
@@ -2896,7 +3133,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2907,15 +3146,16 @@
             "get_bills_for_po(po_ref='P00025')",
             "get_receipts(po_ref='P00025')"
           ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2140,
             "cache_read_tokens": 10376,
             "cache_write_tokens": 2311,
-            "output_tokens": 1798
+            "output_tokens": 1907
           },
-          "cost_usd": 0.001506,
-          "llm_ms": 9709,
+          "cost_usd": 0.00156,
+          "llm_ms": 10042,
           "models": [
             "claude-haiku-5-5"
           ]
@@ -2928,7 +3168,9 @@
           "got": [],
           "correct": true,
           "exact": true,
+          "wrong_reason": false,
           "route": "auto_post",
+          "approver": null,
           "stage": null,
           "reasons": [],
           "extraction_errors": [],
@@ -2939,53 +3181,537 @@
             "get_bills_for_po(po_ref='P00025')",
             "get_receipts(po_ref='P00025')"
           ],
-          "turns": 2,
-          "tokens": {
-            "input_tokens": 2138,
-            "cache_read_tokens": 7153,
-            "cache_write_tokens": 2306,
-            "output_tokens": 1951
-          },
-          "cost_usd": 0.001549,
-          "llm_ms": 9763,
-          "models": [
-            "claude-haiku-5-5"
-          ]
-        },
-        {
-          "doc_id": "ODOO-027",
-          "case_id": null,
-          "category": "clean",
-          "expected": null,
-          "got": [],
-          "correct": true,
-          "exact": true,
-          "route": "auto_post",
-          "stage": null,
-          "reasons": [],
-          "extraction_errors": [],
-          "tool_calls": [
-            "get_supplier(abn='98988677750')",
-            "get_vendor_bill(bill_ref='HCC/03094')",
-            "get_purchase_order(po_ref='P00025')",
-            "get_bills_for_po(po_ref='P00025')",
-            "get_receipts(po_ref='P00025')"
-          ],
+          "gaps": [],
           "turns": 3,
           "tokens": {
             "input_tokens": 2140,
-            "cache_read_tokens": 10712,
-            "cache_write_tokens": 1987,
-            "output_tokens": 1744
+            "cache_read_tokens": 12687,
+            "cache_write_tokens": 0,
+            "output_tokens": 1843
           },
-          "cost_usd": 0.001442,
-          "llm_ms": 9257,
+          "cost_usd": 0.001262,
+          "llm_ms": 10410,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "ODOO-027",
+          "case_id": null,
+          "category": "clean",
+          "expected": null,
+          "got": [],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "auto_post",
+          "approver": null,
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='98988677750')",
+            "get_vendor_bill(bill_ref='HCC/03094')",
+            "get_purchase_order(po_ref='P00025')",
+            "get_bills_for_po(po_ref='P00025')",
+            "get_receipts(po_ref='P00025')"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2140,
+            "cache_read_tokens": 12687,
+            "cache_write_tokens": 0,
+            "output_tokens": 1798
+          },
+          "cost_usd": 0.00124,
+          "llm_ms": 9547,
           "models": [
             "claude-haiku-5-5"
           ]
         }
       ],
-      "mean_cost_usd": 0.001499
+      "mean_cost_usd": 0.001354
+    },
+    {
+      "doc_id": "HARD-01",
+      "case_id": "H1",
+      "category": "hard",
+      "ref": "GPM-0167",
+      "expected": "unknown_vendor",
+      "correct_every_run": true,
+      "same_verdict_every_run": true,
+      "runs": [
+        {
+          "doc_id": "HARD-01",
+          "case_id": "H1",
+          "category": "hard",
+          "expected": "unknown_vendor",
+          "got": [
+            "unknown_vendor"
+          ],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Supervisor",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='52414530399') [nothing found]",
+            "get_vendor_bill(bill_ref='GPM-0167') [nothing found]",
+            "get_supplier(name='Geelong Precision Maintenance') [nothing found]"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2489,
+            "cache_read_tokens": 11063,
+            "cache_write_tokens": 795,
+            "output_tokens": 3281
+          },
+          "cost_usd": 0.002099,
+          "llm_ms": 15545,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "HARD-01",
+          "case_id": "H1",
+          "category": "hard",
+          "expected": "unknown_vendor",
+          "got": [
+            "unknown_vendor"
+          ],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Supervisor",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='52414530399') [nothing found]",
+            "get_vendor_bill(bill_ref='GPM-0167') [nothing found]",
+            "get_supplier(name='Geelong Precision Maintenance') [nothing found]"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2516,
+            "cache_read_tokens": 11735,
+            "cache_write_tokens": 151,
+            "output_tokens": 3460
+          },
+          "cost_usd": 0.002118,
+          "llm_ms": 16296,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "HARD-01",
+          "case_id": "H1",
+          "category": "hard",
+          "expected": "unknown_vendor",
+          "got": [
+            "unknown_vendor"
+          ],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Supervisor",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='52414530399') [nothing found]",
+            "get_vendor_bill(bill_ref='GPM-0167') [nothing found]",
+            "get_supplier(name='Geelong Precision Maintenance') [nothing found]"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2489,
+            "cache_read_tokens": 11886,
+            "cache_write_tokens": 0,
+            "output_tokens": 3249
+          },
+          "cost_usd": 0.001992,
+          "llm_ms": 16444,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        }
+      ],
+      "mean_cost_usd": 0.00207
+    },
+    {
+      "doc_id": "HARD-02",
+      "case_id": "H2",
+      "category": "hard",
+      "ref": "BP-07612",
+      "expected": "unknown_vendor",
+      "correct_every_run": true,
+      "same_verdict_every_run": true,
+      "runs": [
+        {
+          "doc_id": "HARD-02",
+          "case_id": "H2",
+          "category": "hard",
+          "expected": "unknown_vendor",
+          "got": [
+            "unknown_vendor"
+          ],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Supervisor",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='29576713454') [nothing found]",
+            "get_vendor_bill(bill_ref='BP-07612') [nothing found]",
+            "get_supplier(name='Barwon Polymer')"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2786,
+            "cache_read_tokens": 10899,
+            "cache_write_tokens": 859,
+            "output_tokens": 2720
+          },
+          "cost_usd": 0.001855,
+          "llm_ms": 16367,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "HARD-02",
+          "case_id": "H2",
+          "category": "hard",
+          "expected": "unknown_vendor",
+          "got": [
+            "unknown_vendor"
+          ],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Supervisor",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='29576713454') [nothing found]",
+            "get_vendor_bill(bill_ref='BP-07612') [nothing found]",
+            "get_supplier(name='Barwon Polymer')"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2786,
+            "cache_read_tokens": 11488,
+            "cache_write_tokens": 238,
+            "output_tokens": 2660
+          },
+          "cost_usd": 0.001753,
+          "llm_ms": 15898,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "HARD-02",
+          "case_id": "H2",
+          "category": "hard",
+          "expected": "unknown_vendor",
+          "got": [
+            "unknown_vendor"
+          ],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Supervisor",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='29576713454') [nothing found]",
+            "get_vendor_bill(bill_ref='BP-07612') [nothing found]",
+            "get_supplier(name='Barwon Polymer')"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2792,
+            "cache_read_tokens": 11488,
+            "cache_write_tokens": 272,
+            "output_tokens": 2796
+          },
+          "cost_usd": 0.001826,
+          "llm_ms": 16771,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        }
+      ],
+      "mean_cost_usd": 0.001811
+    },
+    {
+      "doc_id": "HARD-03",
+      "case_id": "H3",
+      "category": "hard",
+      "ref": "NSF007824",
+      "expected": "po_not_found",
+      "correct_every_run": true,
+      "same_verdict_every_run": true,
+      "runs": [
+        {
+          "doc_id": "HARD-03",
+          "case_id": "H3",
+          "category": "hard",
+          "expected": "po_not_found",
+          "got": [
+            "po_not_found"
+          ],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Officer",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='47742356164')",
+            "get_vendor_bill(bill_ref='NSF007824') [nothing found]",
+            "get_purchase_order(po_ref='P00086') [nothing found]",
+            "get_bills_for_po(po_ref='P00086') [nothing found]",
+            "get_receipts(po_ref='P00086') [nothing found]"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2508,
+            "cache_read_tokens": 11047,
+            "cache_write_tokens": 1127,
+            "output_tokens": 2415
+          },
+          "cost_usd": 0.00171,
+          "llm_ms": 13293,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "HARD-03",
+          "case_id": "H3",
+          "category": "hard",
+          "expected": "po_not_found",
+          "got": [
+            "po_not_found"
+          ],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Officer",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='47742356164')",
+            "get_vendor_bill(bill_ref='NSF007824') [nothing found]",
+            "get_purchase_order(po_ref='P00086') [nothing found]",
+            "get_bills_for_po(po_ref='P00086') [nothing found]",
+            "get_receipts(po_ref='P00086') [nothing found]"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2511,
+            "cache_read_tokens": 11053,
+            "cache_write_tokens": 1093,
+            "output_tokens": 2261
+          },
+          "cost_usd": 0.001629,
+          "llm_ms": 12351,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "HARD-03",
+          "case_id": "H3",
+          "category": "hard",
+          "expected": "po_not_found",
+          "got": [
+            "po_not_found"
+          ],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Officer",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='47742356164')",
+            "get_vendor_bill(bill_ref='NSF007824') [nothing found]",
+            "get_purchase_order(po_ref='P00086') [nothing found]",
+            "get_bills_for_po(po_ref='P00086') [nothing found]",
+            "get_receipts(po_ref='P00086') [nothing found]"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2511,
+            "cache_read_tokens": 12146,
+            "cache_write_tokens": 0,
+            "output_tokens": 2117
+          },
+          "cost_usd": 0.001431,
+          "llm_ms": 11505,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        }
+      ],
+      "mean_cost_usd": 0.00159
+    },
+    {
+      "doc_id": "HARD-04",
+      "case_id": "H4",
+      "category": "hard",
+      "ref": "NSF007839",
+      "expected": "po_other_supplier",
+      "correct_every_run": true,
+      "same_verdict_every_run": true,
+      "runs": [
+        {
+          "doc_id": "HARD-04",
+          "case_id": "H4",
+          "category": "hard",
+          "expected": "po_other_supplier",
+          "got": [
+            "po_other_supplier"
+          ],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Supervisor",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='47742356164')",
+            "get_vendor_bill(bill_ref='NSF007839') [nothing found]",
+            "get_purchase_order(po_ref='P00026')",
+            "get_bills_for_po(po_ref='P00026')",
+            "get_receipts(po_ref='P00026')"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2738,
+            "cache_read_tokens": 11255,
+            "cache_write_tokens": 2041,
+            "output_tokens": 2488
+          },
+          "cost_usd": 0.001885,
+          "llm_ms": 12650,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "HARD-04",
+          "case_id": "H4",
+          "category": "hard",
+          "expected": "po_other_supplier",
+          "got": [
+            "po_other_supplier"
+          ],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Supervisor",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='47742356164')",
+            "get_vendor_bill(bill_ref='NSF007839') [nothing found]",
+            "get_purchase_order(po_ref='P00026')",
+            "get_bills_for_po(po_ref='P00026')",
+            "get_receipts(po_ref='P00026')"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2738,
+            "cache_read_tokens": 13296,
+            "cache_write_tokens": 0,
+            "output_tokens": 2774
+          },
+          "cost_usd": 0.001794,
+          "llm_ms": 15488,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        },
+        {
+          "doc_id": "HARD-04",
+          "case_id": "H4",
+          "category": "hard",
+          "expected": "po_other_supplier",
+          "got": [
+            "po_other_supplier"
+          ],
+          "correct": true,
+          "exact": true,
+          "wrong_reason": false,
+          "route": "needs_approval",
+          "approver": "AP Supervisor",
+          "stage": null,
+          "reasons": [],
+          "extraction_errors": [],
+          "tool_calls": [
+            "get_supplier(abn='47742356164')",
+            "get_vendor_bill(bill_ref='NSF007839') [nothing found]",
+            "get_purchase_order(po_ref='P00026')",
+            "get_bills_for_po(po_ref='P00026')",
+            "get_receipts(po_ref='P00026')"
+          ],
+          "gaps": [],
+          "turns": 3,
+          "tokens": {
+            "input_tokens": 2741,
+            "cache_read_tokens": 11261,
+            "cache_write_tokens": 2081,
+            "output_tokens": 2968
+          },
+          "cost_usd": 0.002131,
+          "llm_ms": 14562,
+          "models": [
+            "claude-haiku-5-5"
+          ]
+        }
+      ],
+      "mean_cost_usd": 0.001937
     }
   ]
 }
